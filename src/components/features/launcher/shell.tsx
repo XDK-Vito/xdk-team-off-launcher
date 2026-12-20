@@ -34,6 +34,7 @@ export function LauncherShell({ children }: { children: ReactNode }) {
 // ── Top bar: logo, the three screens as a menu, the account ────────────────────────────────────────────────────
 const NAV = [
   { href: "", label: "Serveurs" },
+  { href: "/suivi", label: "Mon suivi" },
   { href: "/settings", label: "Réglages" },
 ] as const;
 

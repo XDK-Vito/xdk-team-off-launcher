@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('launcher', {
   signOut: call('launcher:signOut'),
   cancelLogin: call('launcher:cancelLogin'),
   openExternal: call('launcher:openExternal'),
+  suivi: call('launcher:suivi'),
   getSettings: call('launcher:settings:get'),
   saveSettings: call('launcher:settings:save'),
   directServers: call('launcher:directServers'),

@@ -3,56 +3,56 @@
 
 @source "../../node_modules/@appica/ui-react/dist";
 
-/* ─── Launcher palette: night navy · truck orange · chrome silver ─────────── */
+/* ─── Palette XDK TEAM OFF : couleurs du logo de l'entreprise (anthracite, blanc cassé, rouge transport #d7262f) ── */
 
 :root,
 .light {
-  /* Deep navy of the veils over photos, and its lighter sibling. A theme (lib/theme-defs.ts) overrides both. */
-  --hm-ink: #050b1f;
-  --hm-ink-2: #0a1432;
+  /* Voile sombre posé sur les photos, et sa variante plus claire. */
+  --hm-ink: #0c0d10;
+  --hm-ink-2: #16181d;
 
-  --primary: oklch(0.66 0.2 45);
-  --primary-subtle: oklch(0.66 0.2 45 / 10%);
-  --primary-soft: oklch(0.66 0.2 45 / 20%);
-  --primary-muted: oklch(0.75 0.16 55);
-  --primary-strong: oklch(0.58 0.2 42);
-  --primary-foreground: oklch(1 0 0);
-  --focus-ring-primary: oklch(0.66 0.2 45 / 35%);
+  --primary: #d7262f;
+  --primary-subtle: color-mix(in oklab, #d7262f 10%, transparent);
+  --primary-soft: color-mix(in oklab, #d7262f 20%, transparent);
+  --primary-muted: color-mix(in oklab, #d7262f 70%, white);
+  --primary-strong: #b51e26;
+  --primary-foreground: #ffffff;
+  --focus-ring-primary: color-mix(in oklab, #d7262f 35%, transparent);
 
-  --secondary: oklch(0.38 0.09 262);
-  --secondary-foreground: oklch(1 0 0);
+  --secondary: #2a2e36;
+  --secondary-foreground: #ffffff;
 
-  --background: oklch(0.98 0.005 255);
-  --background-muted: oklch(0.955 0.01 255);
-  --background-strong: oklch(0.92 0.015 255);
+  --background: #f3f4f6;
+  --background-muted: #e6e8eb;
+  --background-strong: #d9dce1;
 }
 
 .dark {
-  --background: oklch(0.16 0.06 262);
-  --background-muted: #0d1117;
-  --background-strong: #161b22;
-  --background-subtle: oklch(0.8 0.03 255 / 6%);
+  --background: #121418;
+  --background-muted: #16181d;
+  --background-strong: #1e2127;
+  --background-subtle: color-mix(in oklab, #f3f4f6 5%, transparent);
 
-  --border: #262d36;
-  --border-muted: #1b222a;
-  --border-strong: #38414d;
+  --border: #2a2e36;
+  --border-muted: #1f2228;
+  --border-strong: #3a3f48;
 
-  --foreground: oklch(0.9 0.01 255);
-  --foreground-muted: oklch(0.72 0.025 255);
-  --foreground-subtle: oklch(0.58 0.035 258);
+  --foreground: #f3f4f6;
+  --foreground-muted: color-mix(in oklab, #f3f4f6 72%, #9aa1ac);
+  --foreground-subtle: #9aa1ac;
 
-  --primary: oklch(0.72 0.19 50);
-  --primary-subtle: oklch(0.72 0.19 50 / 12%);
-  --primary-soft: oklch(0.72 0.19 50 / 22%);
-  --primary-muted: oklch(0.8 0.15 60);
-  --primary-strong: oklch(0.66 0.2 45);
-  --primary-foreground: oklch(0.16 0.06 262);
-  --focus-ring-primary: oklch(0.72 0.19 50 / 45%);
+  --primary: #d7262f;
+  --primary-subtle: color-mix(in oklab, #d7262f 12%, transparent);
+  --primary-soft: color-mix(in oklab, #d7262f 22%, transparent);
+  --primary-muted: color-mix(in oklab, #d7262f 70%, white);
+  --primary-strong: #b51e26;
+  --primary-foreground: #ffffff;
+  --focus-ring-primary: color-mix(in oklab, #d7262f 45%, transparent);
 
-  --secondary: oklch(0.85 0.012 255);
-  --secondary-subtle: oklch(0.85 0.012 255 / 10%);
-  --secondary-soft: oklch(0.85 0.012 255 / 20%);
-  --secondary-foreground: oklch(0.16 0.06 262);
+  --secondary: #e6e8eb;
+  --secondary-subtle: color-mix(in oklab, #e6e8eb 10%, transparent);
+  --secondary-soft: color-mix(in oklab, #e6e8eb 20%, transparent);
+  --secondary-foreground: #121418;
 }
 
 :root {

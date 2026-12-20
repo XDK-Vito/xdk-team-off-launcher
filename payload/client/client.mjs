@@ -45,7 +45,7 @@ export async function createClient(config) {
   // Server being joined, so local tools can query it (see docs/player-location.md).
   const serverHost=config.host.includes(':')&&!config.host.startsWith('[')?`[${config.host}]`:config.host;
   const joined={host:config.host,port:serverPort,room:canonicalRoom(config.room),url:new URL(`${config.plaintext||config.localWebsocket?'http':'https'}://${serverHost}:${serverPort}`).origin};
-  const status = { name: config.name, server: joined, collisions:false, connected: false, id: null, error: null, pingMs: null,
+  const status = { name: config.name, server: joined, collisions:false, connected: false, id: null, error: null, pingMs: null, jobEvents: [],
     telemetry: false, source: config.demo ? 'Simulation de test' : 'ETS2', players: [], renderer: null,
     gameVersion: GAME_VERSION, inGameVehicles: false };
   status.network={receivedSnapshots:0,receivedUpdates:0,rejectedPeerUpdates:0,sentStates:0,skippedUploads:0,snapshotSequenceGaps:0,pingTimeouts:0,transportPacketLossPercent:null};
@@ -144,6 +144,8 @@ export async function createClient(config) {
     if(msg.type==='dispatch_job'){
       if(buffer.length>=8192||msg.job?.supported!==true||typeof msg.job.active!=='boolean')return;
       try{latestJob=dispatchJob(msg.job);}catch{return;}
+      // Suivi XDK TEAM OFF : chaque livraison terminée ou annulée est gardée (10 dernières) pour que le launcher l'envoie au site de suivi.
+      if(latestJob.event&&latestJob.eventId&&!status.jobEvents.some(e=>e.eventId===latestJob.eventId)){status.jobEvents=[...status.jobEvents.slice(-9),structuredClone(latestJob)];publish();}
       void dispatchService.observe(latestJob).catch(error=>console.error('Missions: '+error.message));return;
     }
     if(msg.type!=='telemetry'||buffer.length>60000)return;

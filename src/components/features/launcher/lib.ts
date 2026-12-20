@@ -129,6 +129,8 @@ export type Bridge = {
   signOut(): Promise<{ ok: boolean }>;
   cancelLogin(): Promise<{ ok: boolean }>;
   openExternal(url: string): Promise<{ ok: boolean }>;
+  /** Suivi XDK TEAM OFF : bilan et dernières livraisons du chauffeur connecté. */
+  suivi(): Promise<SuiviOverview>;
   getSettings(): Promise<Settings>;
   saveSettings(settings: Partial<Settings>): Promise<Settings>;
   directServers(): Promise<Srv[]>;
@@ -141,6 +143,21 @@ export type Bridge = {
   onNavigate(callback: (route: string) => void): () => void;
 };
 export type Settings = { extraServers: { address: string; name: string }[] };
+/** Suivi XDK TEAM OFF : une livraison telle que le site de suivi la renvoie. */
+export type SuiviDelivery = {
+  id: number; evenement: "livree" | "annulee"; marchandise: string | null; depart: string | null; arrivee: string | null;
+  km: number; gain: number; degats: number | null; marque: string | null; modele: string | null; cree_le: number;
+};
+type SuiviTotals = { livraisons: number; km: number; revenu: number; degats: number | null };
+/** Écran « Mon suivi » : état du lien avec le site et, s'il est relié, la fiche du chauffeur. */
+export type SuiviOverview = {
+  url: string; profileUrl: string | null; linked: boolean; pending: number; error?: string;
+  data: null | {
+    nom: string; rang: number; annulees: number; total: number;
+    totaux: { semaine: SuiviTotals; mois: SuiviTotals; tout: SuiviTotals };
+    historique: SuiviDelivery[];
+  };
+};
 export type Result = { ok?: boolean; error?: string; state?: LauncherState } | undefined;
 
 declare global {

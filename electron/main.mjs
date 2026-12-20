@@ -21,7 +21,8 @@ import { playBlock, updateBlock, canUseDeveloperMode } from './account-sync.mjs'
 import { PROTOCOL, createTrust, parseDeepLink, scrubAddress } from './config.mjs';
 import { loadSettings, saveSettings, normalizeServerAddress } from './settings.mjs';
 import { connectionAddress, directId, loadServerPage, probeServers } from './servers.mjs';
-import { startSteamLogin, verifySteamAssertion, fetchSteamProfile } from './steam-login.mjs';
+import { startSteamLogin, verifySteamAssertion, fetchSteamProfile, steamIdOf } from './steam-login.mjs';
+import { createSuivi, SUIVI_SERVER_HOST } from './suivi.mjs';
 import { createStore } from './store.mjs';
 
 const sourceDirectory = dirname(fileURLToPath(import.meta.url));
@@ -31,7 +32,7 @@ const devUrl = app.isPackaged ? null : process.env.ELECTRON_RENDERER_URL ?? null
 const trust = createTrust({ rendererFileUrl: pathToFileURL(rendererFile).href, devUrl });
 // Aucune API : la liste des serveurs (settings.json), les jetons Steam (identity.json) et les tickets viennent des serveurs eux-mêmes.
 let settings = { extraServers: [] };
-let identityStore, loginTask = null, serverAddress = null;
+let identityStore, loginTask = null, serverAddress = null, suivi = null;
 // Service réseau, plugin ETS2 et node.exe : resources/payload dans l'application installée, le dossier payload/ en développement.
 const payloadRoot = app.isPackaged ? join(process.resourcesPath, 'payload') : resolve(sourceDirectory, '..', 'payload');
 const bundledRoot = payloadRoot;
@@ -179,6 +180,13 @@ async function checkNetworkFiles() {
     catch { throw new Error(`Le service réseau ne peut pas démarrer : fichier manquant (${file}). Réinstalle le launcher.`); }
   }
 }
+// Suivi XDK TEAM OFF : les livraisons faites sur le serveur de la communauté partent vers le site de suivi.
+const onCommunityServer = () => { try { return new URL(serverAddress).hostname === SUIVI_SERVER_HOST; } catch { return false; } };
+function reportDeliveries(status) {
+  const steamId = identityStore?.identity()?.steamId;
+  if (!suivi || !status?.jobEvents?.length || !steamId || !onCommunityServer()) return;
+  for (const job of status.jobEvents) suivi.report(job, steamId).catch(error => console.warn('Suivi : ' + error.message));
+}
 async function connect(retryPreviousAdmission=false) {
   if (!config || client) return;
   await checkNetworkFiles();
@@ -191,6 +199,7 @@ async function connect(retryPreviousAdmission=false) {
   let lastPublish = 0;
   client.events.on('status', value => {
     lastStatus = value;
+    reportDeliveries(value);
     if (Date.now() - lastPublish > 250) { lastPublish = Date.now(); publish(); }
   });
   publish();
@@ -303,6 +312,9 @@ else {
   });
   settings = await loadSettings(userDirectory);
   identityStore = await createStore(userDirectory);
+  // Suivi XDK TEAM OFF : son jeton n'est gardé que pour le compte Steam connecté au launcher.
+  suivi = createSuivi({ directory: userDirectory, fetch: (url, options) => net.fetch(url, options), log: message => console.log(message) });
+  await suivi.setAccount(identityStore.identity()?.steamId ?? null).catch(() => {});
   account = localAccount();
   if(app.isPackaged&&process.platform==='win32'&&!process.env.PORTABLE_EXECUTABLE_FILE){
     const feed=await access(join(process.resourcesPath,'app-update.yml')).then(()=>true,()=>false);
@@ -340,10 +352,16 @@ else {
     try {
       loginTask = startSteamLogin({ openExternal: url => shell.openExternal(url) });
       const { params } = await loginTask.promise;
-      const checked = await verifySteamAssertion(params, { fetch: (url, options) => net.fetch(url, options) });
+      // Suivi XDK TEAM OFF : le site de suivi fait confirmer la connexion par Steam et donne son jeton au launcher.
+      // S'il est injoignable, le launcher vérifie lui-même (le suivi sera relié à la prochaine connexion).
+      const viaSuivi = await suivi.signIn(params);
+      const checked = viaSuivi.ok && viaSuivi.steamId === steamIdOf(params) ? { ok: true, steamId: viaSuivi.steamId }
+        : viaSuivi.reason === 'refused' ? { ok: false, reason: 'refused' }
+        : await verifySteamAssertion(params, { fetch: (url, options) => net.fetch(url, options) });
       if (!checked.ok) return { ok: false, error: checked.reason === 'steam_unreachable' ? 'Steam ne répond pas. Réessaie.' : 'Steam n’a pas confirmé la connexion. Réessaie.' };
       const profile = await fetchSteamProfile(checked.steamId, { fetch: (url, options) => net.fetch(url, options) });
       await identityStore.setIdentity({ steamId: checked.steamId, ...profile });
+      await suivi.setAccount(checked.steamId);
       account = localAccount(); publish();
       return { ok: true };
     } catch (failure) {
@@ -356,7 +374,7 @@ else {
   });
   ipcMain.handle('launcher:signOut', async event => {
     if (!trusted(event)) throw new Error('Action non autorisée.');
-    loginTask?.cancel(); await identityStore.clear(); firstTicket = null; resetGameSession(); config = null; serverId = null; serverAddress = null; serverContent = null; await dropConnection();
+    loginTask?.cancel(); await identityStore.clear(); await suivi.signOut(); firstTicket = null; resetGameSession(); config = null; serverId = null; serverAddress = null; serverContent = null; await dropConnection();
     account = localAccount(); publish();
     return { ok: true };
   });
@@ -376,6 +394,10 @@ else {
     } catch { return null; }
   });
   // Liens externes : toujours dans le navigateur par défaut, jamais dans l'application.
+  ipcMain.handle('launcher:suivi', async event => {
+    if (!trusted(event)) throw new Error('Action non autorisée.');
+    return suivi.overview();
+  });
   ipcMain.handle('launcher:openExternal', (event, url) => {
     if (!trusted(event)) throw new Error('Action non autorisée.');
     if (typeof url !== 'string' || !trust.isExternal(url)) return { ok: false };

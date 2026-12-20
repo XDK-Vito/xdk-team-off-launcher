@@ -5,6 +5,7 @@ import { LoginView } from "@/components/features/launcher/login-view";
 import { ServerDetailsView } from "@/components/features/launcher/server-details-view";
 import { ServersView } from "@/components/features/launcher/servers-view";
 import { SettingsView } from "@/components/features/launcher/settings-view";
+import { SuiviView } from "@/components/features/launcher/suivi-view";
 import { LauncherShell } from "@/components/features/launcher/shell";
 import { navigate, useRoute } from "@/router";
 
@@ -36,6 +37,8 @@ export function App() {
       <div className="relative z-10 h-full">
         {path === "/settings" ? (
           <SettingsView />
+        ) : path === "/suivi" ? (
+          <SuiviView />
         ) : serverId ? (
           <ServerDetailsView key={serverId} id={serverId} />
         ) : (

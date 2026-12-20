@@ -88,6 +88,22 @@ export function mockBridge(): Bridge {
     signOut: async () => ({ ok: true }),
     cancelLogin: async () => ({ ok: true }),
     openExternal: async () => ({ ok: true }),
+    suivi: async () => ({
+      url: "https://ets2.winfordfa.fr/suivi/", profileUrl: null, linked: true, pending: 1,
+      data: {
+        nom: "Trix", rang: 2, annulees: 1, total: 3,
+        totaux: {
+          semaine: { livraisons: 2, km: 1566, revenu: 23300, degats: 0.01 },
+          mois: { livraisons: 3, km: 2268, revenu: 34530, degats: 0.05 },
+          tout: { livraisons: 3, km: 2268, revenu: 34530, degats: 0.05 },
+        },
+        historique: [
+          { id: 3, evenement: "livree", marchandise: "cargo.pears", depart: "tradeaux.liege", arrivee: "itcc.la_rochelle", km: 920, gain: 13677, degats: 0, marque: "scania", modele: "vehicle.scania.s_2016", cree_le: Date.now() - 3600_000 },
+          { id: 2, evenement: "livree", marchandise: "cargo.frozen_veget", depart: "euroacres.erfurt", arrivee: "sellplan.lodz", km: 646, gain: 9625, degats: 0.01, marque: "scania", modele: "vehicle.scania.s_2016", cree_le: Date.now() - 26 * 3600_000 },
+          { id: 1, evenement: "annulee", marchandise: "cargo.cement", depart: "renar.bruxelles", arrivee: "fcp.rotterdam", km: 0, gain: 0, degats: null, marque: null, modele: null, cree_le: Date.now() - 50 * 3600_000 },
+        ],
+      },
+    }),
     getSettings: async () => ({ extraServers: [] }),
     saveSettings: async (value) => ({ extraServers: [], ...value }),
     directServers: async () => [],
