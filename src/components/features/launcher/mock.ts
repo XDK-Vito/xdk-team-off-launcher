@@ -115,10 +115,11 @@ export function mockBridge(): Bridge {
           { name: "Vito", state: "accepted", own: false, updatedAt: 3, progress: null } ] } ] } };
       if (action === "profiles") return { ok: true, result: { available: true, profiles: [{ id: "profiles/5472697800", name: "Trix" }] } };
       if (action === "offers") return { ok: true, result: { profile: "profiles/5472697800", savedAt: Date.now(), offerCount: 2, offers: [
-        { source: "tradeaux.liege", destination: "itcc.la_rochelle", cargo: "cargo.pears", trailerDefinition: "trailer_def.a", unitsCount: 33, distanceKm: 920 },
-        { source: "renar.bruxelles", destination: "fcp.rotterdam", cargo: "cargo.lumber", trailerDefinition: "trailer_def.b", unitsCount: 20, distanceKm: 210 } ] } };
+        { source: "tradeaux.liege", destination: "itcc.la_rochelle", cargo: "cargo.pears", trailerDefinition: "trailer_def.scs.box.single_3.reefer", unitsCount: 33, distanceKm: 920 },
+        { source: "renar.bruxelles", destination: "fcp.rotterdam", cargo: "cargo.lumber", trailerDefinition: "trailer_def.scs.log.single_3.steel", unitsCount: 20, distanceKm: 210 } ] } };
       return { ok: true, result: {} };
     }) as never,
+    trailerImages: async () => ({}),
     entreprise: (async (command: string) => {
       const totals = { livraisons: 3, km: 1896, revenu: 26544, degats: 0.02 };
       if (command === "liste") return { ok: true, data: { entreprises: [

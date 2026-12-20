@@ -133,6 +133,8 @@ export type Bridge = {
   suivi(): Promise<SuiviOverview>;
   /** Missions à plusieurs : relayées au service Missions du client multijoueur (le jeu doit être lancé). */
   missions<T = unknown>(action: MissionAction, data?: Record<string, unknown>): Promise<MissionReply<T>>;
+  /** Images des remorques (PNG en data URL), lues dans les fichiers du jeu ; null si le jeu n'en a pas pour ce type. */
+  trailerImages(definitions: string[]): Promise<Record<string, string | null>>;
   /** Entreprises : passent par le site de suivi (lecture publique, actions avec le jeton du suivi). */
   entreprise<T = unknown>(
     command: "liste" | "fiche" | "candidatures" | "creer" | "action",

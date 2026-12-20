@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('launcher', {
   openExternal: call('launcher:openExternal'),
   suivi: call('launcher:suivi'),
   missions: call('launcher:missions'),
+  trailerImages: call('launcher:trailerImages'),
   entreprise: call('launcher:entreprise'),
   getSettings: call('launcher:settings:get'),
   saveSettings: call('launcher:settings:save'),

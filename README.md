@@ -33,6 +33,7 @@ Le lanceur se met à jour tout seul quand une nouvelle version sort.
 - **Serveur de la team** : le serveur XDK TEAM OFF est déjà dans la liste. Tu peux en ajouter d'autres dans Réglages.
 - **Mods du serveur** : le lanceur télécharge et vérifie les mods demandés par le serveur (peintures de la team, packs…).
 - **Missions à plusieurs** : une mission créée dans l'onglet Missions se rejoint depuis le lanceur des autres joueurs.
+  Chaque offre et chaque mission montre l'image de sa remorque, lue dans les fichiers du jeu installé (rien n'est téléchargé).
 - **Entreprises** : crée ou rejoins une entreprise (comme TruckBook), avec son équipe, ses rôles et son bilan.
 - **Mon suivi** : chaque livraison faite sur le serveur de la team (ville de départ et d'arrivée, marchandise, distance,
   gain, dégâts, camion) part vers le site de suivi de la team. L'onglet **Mon suivi** montre ton bilan et tes dernières

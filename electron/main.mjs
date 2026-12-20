@@ -25,6 +25,7 @@ import { connectionAddress, directId, loadServerPage, probeServers } from './ser
 import { startSteamLogin, verifySteamAssertion, fetchSteamProfile, steamIdOf } from './steam-login.mjs';
 import { createSuivi, SUIVI_SERVER_HOST } from './suivi.mjs';
 import { missionRequest } from './missions.mjs';
+import { createTrailerImages } from './trailer-images.mjs';
 import { portsInUseMessage } from './port-holder.mjs';
 import { createStore } from './store.mjs';
 
@@ -47,6 +48,9 @@ const { canonicalRoom } = await import(pathToFileURL(join(payloadRoot, 'server',
 const { describeRefusal } = await import(pathToFileURL(join(payloadRoot, 'server', 'shared', 'refusals.mjs')).href);
 // API de découverte publique du serveur type (nom, état, version du jeu, joueurs, salon, carte), fournie avec le serveur.
 const { discoverCommunityServer, fetchCommunityLogo } = await import(pathToFileURL(join(payloadRoot, 'launcher', 'server-discovery.mjs')).href);
+// Lecteur des archives du jeu (.scs) : sert aux images des remorques de l'onglet Missions.
+const { HashFsArchive, pathHash } = await import(pathToFileURL(join(payloadRoot, 'server', 'shared', 'hashfs.mjs')).href);
+const trailerImages = createTrailerImages({ HashFsArchive, pathHash });
 let restoringProfiles=null;
 async function restoreStoppedProfiles(){
  if(!userDirectory)return;
@@ -420,6 +424,12 @@ else {
     if (!client) return { ok: false, code: 'offline', error: 'Lance le jeu depuis le launcher pour voir les missions.' };
     try { return { ok: true, result: await missionRequest(String(missionAction), data ?? {}) }; }
     catch (error) { return { ok: false, code: error.code ?? null, error: String(error.message ?? error).slice(0, 300) }; }
+  });
+  // Images des remorques (onglet Missions) : lues dans les fichiers du jeu installé sur ce PC, rien n'est téléchargé.
+  ipcMain.handle('launcher:trailerImages', async (event, definitions) => {
+    if (!trusted(event)) throw new Error('Action non autorisée.');
+    if (!Array.isArray(definitions) || !game?.root) return {};
+    return trailerImages.images(game.root, definitions.filter(item => typeof item === 'string').slice(0, 300));
   });
   ipcMain.handle('launcher:openExternal', (event, url) => {
     if (!trusted(event)) throw new Error('Action non autorisée.');

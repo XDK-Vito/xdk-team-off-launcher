@@ -25,6 +25,85 @@ const button = "hm-btn hm-btn-quiet !min-h-10 !rounded-xl !px-4 !text-sm disable
 const primary = "hm-btn !min-h-10 !rounded-xl !px-4 !text-sm disabled:cursor-not-allowed disabled:opacity-45";
 const input = "border-border bg-background focus:border-primary h-10 w-full rounded-xl border px-3 text-sm outline-none select-text";
 
+// Nom de la remorque en français, d'après la définition du marché du fret (« trailer_def.scs.box.single_3.curtain »).
+const BOX_BODIES: Record<string, string> = { curtain: "Semi bâchée", dryvan: "Fourgon", dryvan_m: "Fourgon", reefer: "Frigorifique", insulated: "Isotherme" };
+const SCS_TRAILERS: Record<string, string> = {
+  flatbed: "Plateau",
+  lowbed: "Plateau surbaissé",
+  lowloader: "Porte-engins",
+  dumper: "Benne",
+  log: "Grumier",
+  fueltank: "Citerne à carburant",
+  foodtank: "Citerne alimentaire",
+  chemtank: "Citerne chimique",
+  gastank: "Citerne à gaz",
+  silo: "Silo",
+  livestock: "Bétaillère",
+};
+const CARRIERS: Record<string, string> = {
+  car_trans: "Porte-voitures",
+  van_trans: "Porte-utilitaires",
+  truck_trans: "Porte-véhicules",
+  panel_trans: "Porte-panneaux",
+  gls_trailer: "Porte-verre",
+};
+const CONTAINERS: Record<string, string> = { singl_3e_20: "20 pieds", singl_3e_40: "40 pieds", singl_3e_220: "2 × 20 pieds" };
+
+function trailerName(definition: string) {
+  const [kind, brand = "", model = "", chassis = "", body = ""] = definition.split(".");
+  if (kind !== "trailer_def") return "Remorque";
+  const carrier = CARRIERS[model];
+  if (carrier) return carrier;
+  const couple = chassis.startsWith("bdouble") ? " (B-double)" : chassis.startsWith("double") ? " (double)" : "";
+  if (brand === "scs") {
+    if (model === "box") return `${BOX_BODIES[body] ?? "Semi-remorque"}${couple}`;
+    if (model === "gooseneck") return `Porte-conteneur${CONTAINERS[chassis] ? ` ${CONTAINERS[chassis]}` : ""}`;
+    return SCS_TRAILERS[model] ?? "Remorque";
+  }
+  return `${words(brand)} ${words(model)}${couple}`;
+}
+
+// Images des remorques : lues par le launcher dans les fichiers du jeu, gardées pendant que le launcher est ouvert.
+const trailerImageCache = new Map<string, string | null>();
+function useTrailerImages(definitions: string[]) {
+  const key = [...new Set(definitions)].sort().join("|");
+  const [images, setImages] = useState<Record<string, string | null>>({});
+  useEffect(() => {
+    const wanted = key ? key.split("|") : [];
+    const show = () => setImages(Object.fromEntries(wanted.map((definition) => [definition, trailerImageCache.get(definition) ?? null])));
+    const missing = wanted.filter((definition) => !trailerImageCache.has(definition));
+    if (!missing.length) return show();
+    let alive = true;
+    void getBridge()
+      .then((bridge) => bridge?.trailerImages?.(missing))
+      .then((reply) => {
+        // Une définition absente de la réponse (jeu pas encore trouvé) sera redemandée plus tard.
+        for (const definition of missing) if (reply && definition in reply) trailerImageCache.set(definition, reply[definition]);
+      })
+      .catch(() => {})
+      .finally(() => alive && show());
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+  return images;
+}
+
+function TrailerFigure({ definition, src }: { definition: string; src?: string | null }) {
+  return (
+    <figure className="flex w-64 shrink-0 flex-col items-center gap-1">
+      {src ? (
+        <img src={src} alt="" width={256} height={64} className="h-16 w-64 object-contain" draggable={false} />
+      ) : (
+        <div className="text-foreground-subtle flex h-16 w-64 items-center justify-center" aria-hidden>
+          <Truck className="size-8" />
+        </div>
+      )}
+      <figcaption className="text-foreground-muted text-xs">{trailerName(definition)}</figcaption>
+    </figure>
+  );
+}
+
 const STATES: Record<MissionMemberState, string> = {
   invited: "Invité",
   accepted: "Partant",
@@ -67,28 +146,45 @@ function Card({ title, aside, children }: { title: ReactNode; aside?: ReactNode;
   );
 }
 
-function Route({ source, destination, cargoId, distance }: { source: string; destination: string; cargoId: string; distance: number }) {
+function Route({
+  source,
+  destination,
+  cargoId,
+  distance,
+  trailer,
+  image,
+}: {
+  source: string;
+  destination: string;
+  cargoId: string;
+  distance: number;
+  trailer: string;
+  image?: string | null;
+}) {
   return (
-    <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
-      <div>
-        <dt className="text-foreground-muted text-xs">Départ</dt>
-        <dd className="text-foreground-intense font-medium">{city(source)}</dd>
-        <dd className="text-foreground-subtle text-xs">{company(source)}</dd>
-      </div>
-      <div>
-        <dt className="text-foreground-muted text-xs">Arrivée</dt>
-        <dd className="text-foreground-intense font-medium">{city(destination)}</dd>
-        <dd className="text-foreground-subtle text-xs">{company(destination)}</dd>
-      </div>
-      <div>
-        <dt className="text-foreground-muted text-xs">Marchandise</dt>
-        <dd className="text-foreground-intense font-medium">{cargo(cargoId)}</dd>
-      </div>
-      <div>
-        <dt className="text-foreground-muted text-xs">Distance</dt>
-        <dd className="text-foreground-intense font-medium tabular-nums">{nf.format(distance)} km</dd>
-      </div>
-    </dl>
+    <div className="mt-3 flex flex-col gap-4 md:flex-row md:items-center">
+      <TrailerFigure definition={trailer} src={image} />
+      <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-2 text-sm lg:grid-cols-4">
+        <div>
+          <dt className="text-foreground-muted text-xs">Départ</dt>
+          <dd className="text-foreground-intense font-medium">{city(source)}</dd>
+          <dd className="text-foreground-subtle text-xs">{company(source)}</dd>
+        </div>
+        <div>
+          <dt className="text-foreground-muted text-xs">Arrivée</dt>
+          <dd className="text-foreground-intense font-medium">{city(destination)}</dd>
+          <dd className="text-foreground-subtle text-xs">{company(destination)}</dd>
+        </div>
+        <div>
+          <dt className="text-foreground-muted text-xs">Marchandise</dt>
+          <dd className="text-foreground-intense font-medium">{cargo(cargoId)}</dd>
+        </div>
+        <div>
+          <dt className="text-foreground-muted text-xs">Distance</dt>
+          <dd className="text-foreground-intense font-medium tabular-nums">{nf.format(distance)} km</dd>
+        </div>
+      </dl>
+    </div>
   );
 }
 
@@ -96,12 +192,14 @@ function MissionCard({
   mission,
   players,
   team,
+  image,
   busy,
   onAct,
 }: {
   mission: Mission;
   players: MissionList["players"];
   team: Team | null;
+  image?: string | null;
   busy: boolean;
   onAct: (mission: Mission, action: MissionAction, extra?: Record<string, unknown>) => void;
 }) {
@@ -123,7 +221,14 @@ function MissionCard({
         </span>
       }
     >
-      <Route source={spec.source} destination={spec.destination} cargoId={spec.cargo} distance={spec.distanceKm} />
+      <Route
+        source={spec.source}
+        destination={spec.destination}
+        cargoId={spec.cargo}
+        distance={spec.distanceKm}
+        trailer={spec.trailerDefinition}
+        image={image}
+      />
 
       <ul className="mt-4 flex flex-wrap gap-2" aria-label="Participants">
         {mission.members.map((member) => (
@@ -225,6 +330,7 @@ function NewMission({
   const [visibility, setVisibility] = useState<"public" | "private">("public");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const images = useTrailerImages(offers?.offers.map((offer) => offer.trailerDefinition) ?? []);
 
   useEffect(() => {
     void ask<MissionProfiles>("profiles").then((reply) => {
@@ -348,6 +454,7 @@ function NewMission({
                   <th className="py-2 pr-3 font-medium">Départ</th>
                   <th className="py-2 pr-3 font-medium">Arrivée</th>
                   <th className="py-2 pr-3 font-medium">Marchandise</th>
+                  <th className="py-2 pr-3 font-medium">Remorque</th>
                   <th className="py-2 text-right font-medium">Distance</th>
                 </tr>
               </thead>
@@ -371,6 +478,12 @@ function NewMission({
                         <span className="text-foreground-subtle block text-xs">{company(offer.destination)}</span>
                       </td>
                       <td className="py-2 pr-3">{cargo(offer.cargo)}</td>
+                      <td className="py-2 pr-3">
+                        {images[offer.trailerDefinition] && (
+                          <img src={images[offer.trailerDefinition] ?? undefined} alt="" width={128} height={32} className="h-8 w-32 object-contain" draggable={false} />
+                        )}
+                        <span className="text-foreground-subtle block text-xs">{trailerName(offer.trailerDefinition)}</span>
+                      </td>
                       <td className="py-2 text-right whitespace-nowrap tabular-nums">{nf.format(offer.distanceKm)} km</td>
                     </tr>
                   );
@@ -385,6 +498,16 @@ function NewMission({
 
       {chosen && (
         <div className="border-border mt-5 grid gap-3 border-t pt-5 sm:grid-cols-[1fr_auto]">
+          <div className="-mt-3 sm:col-span-2">
+            <Route
+              source={chosen.source}
+              destination={chosen.destination}
+              cargoId={chosen.cargo}
+              distance={chosen.distanceKm}
+              trailer={chosen.trailerDefinition}
+              image={images[chosen.trailerDefinition]}
+            />
+          </div>
           <label className="text-sm">
             <span className="text-foreground-muted mb-1 block text-xs">Nom de la mission</span>
             <input className={input} value={title} maxLength={80} onChange={(event) => setTitle(event.target.value)} />
@@ -428,6 +551,7 @@ export function MissionsView() {
   const [loading, setLoading] = useState(true);
   const [team, setTeam] = useState<Team | null>(null);
   const acting = useRef(false);
+  const images = useTrailerImages(list?.missions.map((mission) => mission.spec.trailerDefinition) ?? []);
 
   useEffect(() => {
     void loadTeam().then(setTeam).catch(() => setTeam(null));
@@ -538,7 +662,15 @@ export function MissionsView() {
         {list &&
           (list.missions.length ? (
             list.missions.map((mission) => (
-              <MissionCard key={mission.id} mission={mission} players={list.players} team={team} busy={busy === mission.id} onAct={act} />
+              <MissionCard
+                key={mission.id}
+                mission={mission}
+                players={list.players}
+                team={team}
+                image={images[mission.spec.trailerDefinition]}
+                busy={busy === mission.id}
+                onAct={act}
+              />
             ))
           ) : (
             !creating && (
