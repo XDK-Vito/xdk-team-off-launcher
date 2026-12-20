@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Plus, RefreshCw, Search, Truck, UserPlus, X } from "lucide-react";
 import {
   getBridge,
+  type CompanyDetail,
   type Mission,
   type MissionAction,
   type MissionList,
@@ -33,6 +34,20 @@ const STATES: Record<MissionMemberState, string> = {
   cancelled: "Abandon",
   left: "Parti",
 };
+
+/** L'entreprise du joueur (site de suivi) : son tag et les noms de ses membres, pour les missions d'entreprise. */
+type Team = { tag: string; nom: string; couleur: string; members: string[] };
+const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase("fr") === b.trim().toLocaleLowerCase("fr");
+const TEAM_TITLE = /^\[([A-Z0-9]{2,5})\] /;
+
+async function loadTeam(): Promise<Team | null> {
+  const bridge = await getBridge();
+  const overview = await bridge?.suivi().catch(() => null);
+  const badge = overview?.data?.entreprise;
+  if (!bridge || !badge) return null;
+  const detail = await bridge.entreprise<CompanyDetail>("fiche", { id: badge.id }).catch(() => null);
+  return { tag: badge.tag, nom: badge.nom, couleur: badge.couleur, members: detail?.ok ? detail.data.membres.map((member) => member.nom) : [] };
+}
 
 async function ask<T>(action: MissionAction, data?: Record<string, unknown>): Promise<MissionReply<T>> {
   const bridge = await getBridge();
@@ -80,14 +95,18 @@ function Route({ source, destination, cargoId, distance }: { source: string; des
 function MissionCard({
   mission,
   players,
+  team,
   busy,
   onAct,
 }: {
   mission: Mission;
   players: MissionList["players"];
+  team: Team | null;
   busy: boolean;
   onAct: (mission: Mission, action: MissionAction, extra?: Record<string, unknown>) => void;
 }) {
+  const teamTag = TEAM_TITLE.exec(mission.spec.title)?.[1] ?? null;
+  const ours = Boolean(team && teamTag === team.tag);
   const [inviting, setInviting] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const { spec, membership, isOwner } = mission;
@@ -99,7 +118,7 @@ function MissionCard({
       title={spec.title}
       aside={
         <span className="text-foreground-muted text-xs">
-          {spec.visibility === "private" ? "Privée" : "Publique"}
+          {ours ? `Mission de ${team?.nom}` : spec.visibility === "private" ? "Privée" : "Publique"}
           {isOwner ? ", tu organises" : ""}
         </span>
       }
@@ -185,7 +204,18 @@ function MissionCard({
   );
 }
 
-function NewMission({ onCreated, onClose }: { onCreated: (title: string) => void; onClose: () => void }) {
+function NewMission({
+  team,
+  players,
+  onCreated,
+  onClose,
+}: {
+  team: Team | null;
+  players: MissionList["players"];
+  onCreated: (text: string) => void;
+  onClose: () => void;
+}) {
+  const [forTeam, setForTeam] = useState(Boolean(team));
   const [profiles, setProfiles] = useState<MissionProfiles["profiles"]>([]);
   const [profile, setProfile] = useState("");
   const [query, setQuery] = useState("");
@@ -234,10 +264,29 @@ function NewMission({ onCreated, onClose }: { onCreated: (title: string) => void
     if (!chosen) return;
     setBusy(true);
     setError(null);
-    const spec = { ...chosen, title: title.trim(), visibility };
-    void ask("create", { spec })
-      .then((reply) => (reply.ok ? onCreated(spec.title) : setError(reply.error)))
-      .finally(() => setBusy(false));
+    // Mission d'entreprise : privée, titre « [TAG] … », et les membres connectés au serveur sont invités tout de suite.
+    const teamMission = Boolean(team && forTeam);
+    const name = title.trim().replace(TEAM_TITLE, "");
+    const spec = { ...chosen, title: (teamMission ? `[${team?.tag}] ${name}` : name).slice(0, 80), visibility: teamMission ? "private" : visibility };
+    void (async () => {
+      const reply = await ask<Mission>("create", { spec });
+      if (!reply.ok) return setError(reply.error);
+      if (!teamMission || !team) return onCreated(`Mission « ${spec.title} » créée. Tes potes la voient dans leur onglet Missions.`);
+      let mission = reply.result;
+      let invited = 0;
+      for (const player of players.filter((item) => team.members.some((member) => sameName(member, item.name)))) {
+        const sent = await ask<Mission>("invite", { id: mission.id, revision: mission.revision, playerId: player.id });
+        if (sent.ok) {
+          mission = sent.result;
+          invited += 1;
+        }
+      }
+      onCreated(
+        invited
+          ? `Mission « ${spec.title} » créée. ${invited} membre${invited > 1 ? "s" : ""} de ${team.nom} invité${invited > 1 ? "s" : ""}.`
+          : `Mission « ${spec.title} » créée. Aucun membre de ${team.nom} n'est connecté : invite-les quand ils arrivent.`,
+      );
+    })().finally(() => setBusy(false));
   };
 
   const binary = error?.includes("binaire");
@@ -340,9 +389,9 @@ function NewMission({ onCreated, onClose }: { onCreated: (title: string) => void
             <span className="text-foreground-muted mb-1 block text-xs">Nom de la mission</span>
             <input className={input} value={title} maxLength={80} onChange={(event) => setTitle(event.target.value)} />
           </label>
-          <fieldset className="text-sm">
+          <fieldset className="text-sm" disabled={Boolean(team && forTeam)}>
             <legend className="text-foreground-muted mb-1 block text-xs">Qui peut la voir</legend>
-            <div className="flex h-10 items-center gap-4">
+            <div className={`flex h-10 items-center gap-4 ${team && forTeam ? "opacity-45" : ""}`}>
               <label className="flex items-center gap-2">
                 <input type="radio" name="visibility" checked={visibility === "public"} onChange={() => setVisibility("public")} />
                 Tout le serveur
@@ -353,6 +402,12 @@ function NewMission({ onCreated, onClose }: { onCreated: (title: string) => void
               </label>
             </div>
           </fieldset>
+          {team && (
+            <label className="flex items-center gap-2 text-sm sm:col-span-2">
+              <input type="checkbox" checked={forTeam} onChange={(event) => setForTeam(event.target.checked)} />
+              Mission de l'entreprise {team.nom} : privée, et ses membres connectés sont invités tout de suite.
+            </label>
+          )}
           <div className="sm:col-span-2">
             <button type="button" className={primary} disabled={busy || !title.trim()} onClick={create}>
               Créer la mission
@@ -371,7 +426,12 @@ export function MissionsView() {
   const [notice, setNotice] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [team, setTeam] = useState<Team | null>(null);
   const acting = useRef(false);
+
+  useEffect(() => {
+    void loadTeam().then(setTeam).catch(() => setTeam(null));
+  }, []);
 
   const load = useCallback(() => {
     if (acting.current) return;
@@ -462,10 +522,12 @@ export function MissionsView() {
 
         {creating && (
           <NewMission
+            team={team}
+            players={list?.players ?? []}
             onClose={() => setCreating(false)}
-            onCreated={(title) => {
+            onCreated={(text) => {
               setCreating(false);
-              setNotice(`Mission « ${title} » créée. Tes potes la voient dans leur onglet Missions.`);
+              setNotice(text);
               load();
             }}
           />
@@ -476,7 +538,7 @@ export function MissionsView() {
         {list &&
           (list.missions.length ? (
             list.missions.map((mission) => (
-              <MissionCard key={mission.id} mission={mission} players={list.players} busy={busy === mission.id} onAct={act} />
+              <MissionCard key={mission.id} mission={mission} players={list.players} team={team} busy={busy === mission.id} onAct={act} />
             ))
           ) : (
             !creating && (

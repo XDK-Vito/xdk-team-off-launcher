@@ -70,3 +70,38 @@ test('connexion, envoi, doublon ignoré, file gardée hors ligne', async () => {
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('entreprises : lecture sans jeton, actions avec jeton, champs filtrés, jeton refusé oublié', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'suivi-'));
+  try {
+    const calls = [];
+    let reject = false;
+    const fetch = async (url, options = {}) => {
+      calls.push({ url, method: options.method ?? 'GET', body: options.body ? JSON.parse(options.body) : null, auth: options.headers?.Authorization });
+      const reply = (status, data) => ({ status, json: async () => data });
+      if (url.endsWith('/api/connexion')) return reply(200, { steamId: STEAM, nom: 'Vito', jeton: TOKEN });
+      if (reject) return reply(401, { erreur: 'non' });
+      if (url.includes('/api/entreprises?')) return reply(200, { entreprises: [] });
+      if (url.endsWith('/api/entreprise/7')) return reply(options.method === 'POST' ? 403 : 200, { erreur: 'Seul le patron peut faire ça.' });
+      return reply(200, { ok: true, id: 7 });
+    };
+    const suivi = createSuivi({ directory, fetch, baseUrl: 'https://site.test/suivi' });
+    assert.deepEqual(await suivi.entreprise('liste', { periode: 'pirate' }), { ok: true, data: { entreprises: [] } });
+    assert.match(calls.at(-1).url, /periode=mois$/);
+    assert.equal((await suivi.entreprise('creer', { body: { nom: 'X' } })).linked, false);
+    assert.equal((await suivi.entreprise('fiche', { id: -1 })).ok, false);
+    await suivi.signIn({ 'openid.mode': 'id_res' });
+    const created = await suivi.entreprise('creer', { body: { nom: 'XDK', tag: 'XDK', couleur: '#d7262f', recrutement: 'ouvert', pirate: 1 } });
+    assert.deepEqual(created, { ok: true, data: { ok: true, id: 7 } });
+    assert.deepEqual(calls.at(-1).body, { nom: 'XDK', tag: 'XDK', couleur: '#d7262f', recrutement: 'ouvert' });
+    assert.equal(calls.at(-1).auth, `Bearer ${TOKEN}`);
+    const refused = await suivi.entreprise('action', { id: 7, body: { action: 'dissoudre', extra: true, reglages: { nom: 'Y', pirate: 1 } } });
+    assert.deepEqual(refused, { ok: false, error: 'Seul le patron peut faire ça.' });
+    assert.deepEqual(calls.at(-1).body, { action: 'dissoudre', reglages: { nom: 'Y' } });
+    reject = true;
+    assert.equal((await suivi.entreprise('candidatures', { id: 7 })).linked, false);
+    assert.equal((await suivi.overview()).linked, false);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
