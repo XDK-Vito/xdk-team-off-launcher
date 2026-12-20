@@ -1,0 +1,500 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Plus, RefreshCw, Search, Truck, UserPlus, X } from "lucide-react";
+import {
+  getBridge,
+  type Mission,
+  type MissionAction,
+  type MissionList,
+  type MissionMemberState,
+  type MissionOffer,
+  type MissionOffers,
+  type MissionProfiles,
+  type MissionReply,
+} from "./lib";
+
+// « Missions » : missions à plusieurs du serveur (service Missions d'HeavyMP). Quelqu'un crée la mission depuis une offre de
+// son marché du fret, les autres la rejoignent, puis chacun lance la livraison : le même chargement apparaît dans chaque jeu.
+
+const nf = new Intl.NumberFormat("fr-BE", { maximumFractionDigits: 0 });
+const words = (text: string) => text.replace(/_/g, " ").replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
+const city = (id: string) => words(id.split(".")[1] ?? id);
+const company = (id: string) => words(id.split(".")[0] ?? "");
+const cargo = (id: string) => words(id.replace(/^cargo\./, ""));
+const button = "hm-btn hm-btn-quiet !min-h-10 !rounded-xl !px-4 !text-sm disabled:cursor-not-allowed disabled:opacity-45";
+const primary = "hm-btn !min-h-10 !rounded-xl !px-4 !text-sm disabled:cursor-not-allowed disabled:opacity-45";
+const input = "border-border bg-background focus:border-primary h-10 w-full rounded-xl border px-3 text-sm outline-none select-text";
+
+const STATES: Record<MissionMemberState, string> = {
+  invited: "Invité",
+  accepted: "Partant",
+  prepared: "Chargement prêt",
+  driving: "En route",
+  delivered: "Livré",
+  cancelled: "Abandon",
+  left: "Parti",
+};
+
+async function ask<T>(action: MissionAction, data?: Record<string, unknown>): Promise<MissionReply<T>> {
+  const bridge = await getBridge();
+  if (!bridge) return { ok: false, error: "Le launcher ne répond pas." };
+  return bridge.missions<T>(action, data);
+}
+
+function Card({ title, aside, children }: { title: ReactNode; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="border-border bg-background-muted rounded-2xl border p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h2 className="text-foreground-intense text-lg font-semibold">{title}</h2>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Route({ source, destination, cargoId, distance }: { source: string; destination: string; cargoId: string; distance: number }) {
+  return (
+    <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+      <div>
+        <dt className="text-foreground-muted text-xs">Départ</dt>
+        <dd className="text-foreground-intense font-medium">{city(source)}</dd>
+        <dd className="text-foreground-subtle text-xs">{company(source)}</dd>
+      </div>
+      <div>
+        <dt className="text-foreground-muted text-xs">Arrivée</dt>
+        <dd className="text-foreground-intense font-medium">{city(destination)}</dd>
+        <dd className="text-foreground-subtle text-xs">{company(destination)}</dd>
+      </div>
+      <div>
+        <dt className="text-foreground-muted text-xs">Marchandise</dt>
+        <dd className="text-foreground-intense font-medium">{cargo(cargoId)}</dd>
+      </div>
+      <div>
+        <dt className="text-foreground-muted text-xs">Distance</dt>
+        <dd className="text-foreground-intense font-medium tabular-nums">{nf.format(distance)} km</dd>
+      </div>
+    </dl>
+  );
+}
+
+function MissionCard({
+  mission,
+  players,
+  busy,
+  onAct,
+}: {
+  mission: Mission;
+  players: MissionList["players"];
+  busy: boolean;
+  onAct: (mission: Mission, action: MissionAction, extra?: Record<string, unknown>) => void;
+}) {
+  const [inviting, setInviting] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const { spec, membership, isOwner } = mission;
+  const invitable = players.filter((player) => !mission.members.some((member) => member.name === player.name && member.state !== "left"));
+  const canJoin = membership === null || membership === "invited" || membership === "left";
+
+  return (
+    <Card
+      title={spec.title}
+      aside={
+        <span className="text-foreground-muted text-xs">
+          {spec.visibility === "private" ? "Privée" : "Publique"}
+          {isOwner ? ", tu organises" : ""}
+        </span>
+      }
+    >
+      <Route source={spec.source} destination={spec.destination} cargoId={spec.cargo} distance={spec.distanceKm} />
+
+      <ul className="mt-4 flex flex-wrap gap-2" aria-label="Participants">
+        {mission.members.map((member) => (
+          <li
+            key={`${member.name}-${member.updatedAt}`}
+            className={`rounded-full border px-3 py-1 text-xs ${member.own ? "border-primary text-foreground-intense" : "border-border text-foreground-muted"}`}
+          >
+            {member.name} : {STATES[member.state] ?? member.state}
+            {member.progress?.cargoDamage ? `, ${Math.round(member.progress.cargoDamage * 100)} % de dégâts` : ""}
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-5 flex flex-wrap items-center gap-2">
+        {canJoin && (
+          <button type="button" className={primary} disabled={busy} onClick={() => onAct(mission, "join")}>
+            {membership === "invited" ? "Accepter l'invitation" : "Rejoindre"}
+          </button>
+        )}
+        {membership === "accepted" && (
+          <button type="button" className={primary} disabled={busy} onClick={() => onAct(mission, "prepare")}>
+            <Truck className="size-4" aria-hidden /> Lancer la livraison
+          </button>
+        )}
+        {(membership === "prepared" || membership === "driving") && (
+          <p className="text-foreground-muted text-sm">Livraison en cours dans ton jeu. Elle se termine toute seule à l'arrivée.</p>
+        )}
+        {membership === "delivered" && <p className="text-foreground-muted text-sm">Tu as livré cette mission.</p>}
+        {isOwner && invitable.length > 0 && !inviting && (
+          <button type="button" className={button} disabled={busy} onClick={() => setInviting(true)}>
+            <UserPlus className="size-4" aria-hidden /> Inviter
+          </button>
+        )}
+        {!isOwner && (membership === "accepted" || membership === "invited") && (
+          <button type="button" className={button} disabled={busy} onClick={() => onAct(mission, "leave")}>
+            Quitter
+          </button>
+        )}
+        {isOwner &&
+          (confirmCancel ? (
+            <>
+              <button type="button" className={button} disabled={busy} onClick={() => onAct(mission, "cancel")}>
+                Oui, annuler pour tout le monde
+              </button>
+              <button type="button" className={button} onClick={() => setConfirmCancel(false)}>
+                Garder la mission
+              </button>
+            </>
+          ) : (
+            <button type="button" className={button} disabled={busy} onClick={() => setConfirmCancel(true)}>
+              Annuler la mission
+            </button>
+          ))}
+      </div>
+
+      {inviting && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {invitable.map((player) => (
+            <button
+              key={player.id}
+              type="button"
+              className={button}
+              disabled={busy}
+              onClick={() => {
+                setInviting(false);
+                onAct(mission, "invite", { playerId: player.id });
+              }}
+            >
+              {player.name}
+            </button>
+          ))}
+          <button type="button" className={button} onClick={() => setInviting(false)} aria-label="Fermer la liste">
+            <X className="size-4" aria-hidden />
+          </button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function NewMission({ onCreated, onClose }: { onCreated: (title: string) => void; onClose: () => void }) {
+  const [profiles, setProfiles] = useState<MissionProfiles["profiles"]>([]);
+  const [profile, setProfile] = useState("");
+  const [query, setQuery] = useState("");
+  const [offers, setOffers] = useState<MissionOffers | null>(null);
+  const [chosen, setChosen] = useState<MissionOffer | null>(null);
+  const [title, setTitle] = useState("");
+  const [visibility, setVisibility] = useState<"public" | "private">("public");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void ask<MissionProfiles>("profiles").then((reply) => {
+      if (!reply.ok) return setError(reply.error);
+      setProfiles(reply.result.profiles);
+      setProfile((current) => current || reply.result.profiles[0]?.id || "");
+    });
+  }, []);
+
+  const search = useCallback(() => {
+    if (!profile) return;
+    setBusy(true);
+    setError(null);
+    void ask<MissionOffers>("offers", { profile, query })
+      .then((reply) => {
+        if (reply.ok) setOffers(reply.result);
+        else {
+          setOffers(null);
+          setError(reply.error);
+        }
+      })
+      .finally(() => setBusy(false));
+  }, [profile, query]);
+
+  useEffect(() => {
+    if (profile) search();
+    // La recherche se relance seulement au changement de profil ; le texte attend « Chercher ».
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile]);
+
+  const choose = (offer: MissionOffer) => {
+    setChosen(offer);
+    setTitle(`Convoi ${city(offer.source)} → ${city(offer.destination)}`.slice(0, 80));
+  };
+
+  const create = () => {
+    if (!chosen) return;
+    setBusy(true);
+    setError(null);
+    const spec = { ...chosen, title: title.trim(), visibility };
+    void ask("create", { spec })
+      .then((reply) => (reply.ok ? onCreated(spec.title) : setError(reply.error)))
+      .finally(() => setBusy(false));
+  };
+
+  const binary = error?.includes("binaire");
+
+  return (
+    <Card
+      title="Nouvelle mission"
+      aside={
+        <button type="button" className={button} onClick={onClose}>
+          Fermer
+        </button>
+      }
+    >
+      <p className="text-foreground-muted mt-1 text-sm">
+        Choisis une offre de ton marché du fret. Elle vient de ta dernière sauvegarde : fais une sauvegarde rapide (F5) pour avoir les offres
+        du moment.
+      </p>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-[14rem_1fr_auto]">
+        <label className="text-sm">
+          <span className="text-foreground-muted mb-1 block text-xs">Profil ETS2</span>
+          <select className={input} value={profile} onChange={(event) => setProfile(event.target.value)}>
+            {profiles.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm">
+          <span className="text-foreground-muted mb-1 block text-xs">Ville, entreprise ou marchandise</span>
+          <input
+            className={input}
+            value={query}
+            placeholder="Par exemple : bruxelles, scania, pommes"
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => event.key === "Enter" && search()}
+          />
+        </label>
+        <button type="button" className={`${button} self-end`} disabled={busy || !profile} onClick={search}>
+          <Search className="size-4" aria-hidden /> Chercher
+        </button>
+      </div>
+
+      {error && (
+        <p className="border-border bg-background mt-4 rounded-xl border px-4 py-3 text-sm">
+          {binary
+            ? "Ta sauvegarde est en binaire. Le launcher règle ETS2 pour écrire des sauvegardes en texte au prochain lancement : relance le jeu depuis le launcher, fais une sauvegarde rapide (F5), puis réessaie."
+            : error}
+        </p>
+      )}
+
+      {offers && (
+        <div className="mt-4 max-h-72 overflow-y-auto">
+          {offers.offers.length ? (
+            <table className="w-full text-sm">
+              <thead className="text-foreground-muted bg-background-muted sticky top-0 text-left text-xs">
+                <tr>
+                  <th className="py-2 pr-3 font-medium">Départ</th>
+                  <th className="py-2 pr-3 font-medium">Arrivée</th>
+                  <th className="py-2 pr-3 font-medium">Marchandise</th>
+                  <th className="py-2 text-right font-medium">Distance</th>
+                </tr>
+              </thead>
+              <tbody className="divide-border divide-y">
+                {offers.offers.map((offer) => {
+                  const selected = chosen === offer;
+                  return (
+                    <tr
+                      key={`${offer.source}-${offer.destination}-${offer.cargo}-${offer.unitsCount}`}
+                      className={`cursor-pointer ${selected ? "bg-primary/15" : "hover:bg-background"}`}
+                      onClick={() => choose(offer)}
+                    >
+                      <td className="py-2 pr-3">
+                        <button type="button" className="text-left" onClick={() => choose(offer)} aria-pressed={selected}>
+                          {city(offer.source)}
+                          <span className="text-foreground-subtle block text-xs">{company(offer.source)}</span>
+                        </button>
+                      </td>
+                      <td className="py-2 pr-3">
+                        {city(offer.destination)}
+                        <span className="text-foreground-subtle block text-xs">{company(offer.destination)}</span>
+                      </td>
+                      <td className="py-2 pr-3">{cargo(offer.cargo)}</td>
+                      <td className="py-2 text-right whitespace-nowrap tabular-nums">{nf.format(offer.distanceKm)} km</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          ) : (
+            <p className="text-foreground-muted text-sm">Aucune offre ne correspond. Essaie un autre mot, ou fais une sauvegarde rapide (F5) en jeu.</p>
+          )}
+        </div>
+      )}
+
+      {chosen && (
+        <div className="border-border mt-5 grid gap-3 border-t pt-5 sm:grid-cols-[1fr_auto]">
+          <label className="text-sm">
+            <span className="text-foreground-muted mb-1 block text-xs">Nom de la mission</span>
+            <input className={input} value={title} maxLength={80} onChange={(event) => setTitle(event.target.value)} />
+          </label>
+          <fieldset className="text-sm">
+            <legend className="text-foreground-muted mb-1 block text-xs">Qui peut la voir</legend>
+            <div className="flex h-10 items-center gap-4">
+              <label className="flex items-center gap-2">
+                <input type="radio" name="visibility" checked={visibility === "public"} onChange={() => setVisibility("public")} />
+                Tout le serveur
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="radio" name="visibility" checked={visibility === "private"} onChange={() => setVisibility("private")} />
+                Sur invitation
+              </label>
+            </div>
+          </fieldset>
+          <div className="sm:col-span-2">
+            <button type="button" className={primary} disabled={busy || !title.trim()} onClick={create}>
+              Créer la mission
+            </button>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+export function MissionsView() {
+  const [list, setList] = useState<MissionList | null>(null);
+  const [problem, setProblem] = useState<{ error: string; code?: string | null } | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const acting = useRef(false);
+
+  const load = useCallback(() => {
+    if (acting.current) return;
+    setLoading(true);
+    void ask<MissionList>("list")
+      .then((reply) => {
+        if (reply.ok) {
+          setList(reply.result);
+          setProblem(null);
+        } else setProblem({ error: reply.error, code: reply.code });
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, 10_000);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  const act = (mission: Mission, action: MissionAction, extra: Record<string, unknown> = {}) => {
+    acting.current = true;
+    setBusy(mission.id);
+    setNotice(action === "prepare" ? "Lancement de la livraison dans ETS2…" : null);
+    const data = action === "prepare" ? { id: mission.id } : { id: mission.id, revision: mission.revision, ...extra };
+    void ask(action, data)
+      .then((reply) => {
+        if (!reply.ok) return setNotice(reply.error);
+        setNotice(
+          action === "prepare"
+            ? "Livraison lancée : le chargement t'attend dans ETS2. Bonne route !"
+            : action === "join"
+              ? "Tu as rejoint la mission. Arrête ton camion puis clique sur « Lancer la livraison »."
+              : action === "invite"
+                ? "Invitation envoyée."
+                : action === "cancel"
+                  ? "Mission annulée."
+                  : null,
+        );
+      })
+      .finally(() => {
+        acting.current = false;
+        setBusy(null);
+        load();
+      });
+  };
+
+  const offline = problem?.code === "offline";
+
+  return (
+    <section className="h-full overflow-y-auto px-10 py-8">
+      <div className="mx-auto grid max-w-4xl gap-5">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="hm-eyebrow">Missions</p>
+            <h1 className="hm-title text-3xl">Rouler ensemble</h1>
+            <p className="text-foreground-muted mt-1 text-sm">Le même chargement pour toute l'équipe, du même départ à la même arrivée.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={button} disabled={loading} onClick={load}>
+              <RefreshCw className="size-4" aria-hidden /> Actualiser
+            </button>
+            {!offline && list && (
+              <button type="button" className={primary} disabled={creating} onClick={() => setCreating(true)}>
+                <Plus className="size-4" aria-hidden /> Nouvelle mission
+              </button>
+            )}
+          </div>
+        </header>
+
+        {notice && (
+          <p className="border-border bg-background-muted rounded-xl border px-4 py-3 text-sm" role="status">
+            {notice}
+          </p>
+        )}
+
+        {offline && (
+          <Card title="Le jeu n'est pas lancé">
+            <p className="text-foreground-muted mt-2 text-sm">
+              Les missions passent par le serveur de jeu. Clique sur Jouer, attends d'être sur la route, puis reviens ici avec Alt+Tab.
+            </p>
+          </Card>
+        )}
+
+        {problem && !offline && (
+          <p className="border-border bg-background-muted rounded-xl border px-4 py-3 text-sm">{problem.error}</p>
+        )}
+
+        {creating && (
+          <NewMission
+            onClose={() => setCreating(false)}
+            onCreated={(title) => {
+              setCreating(false);
+              setNotice(`Mission « ${title} » créée. Tes potes la voient dans leur onglet Missions.`);
+              load();
+            }}
+          />
+        )}
+
+        {list?.syncError && <p className="text-foreground-muted text-sm">Synchronisation en attente : {list.syncError}</p>}
+
+        {list &&
+          (list.missions.length ? (
+            list.missions.map((mission) => (
+              <MissionCard key={mission.id} mission={mission} players={list.players} busy={busy === mission.id} onAct={act} />
+            ))
+          ) : (
+            !creating && (
+              <Card title="Aucune mission ouverte">
+                <p className="text-foreground-muted mt-2 text-sm">Crée la première : tes potes la rejoignent depuis leur launcher.</p>
+              </Card>
+            )
+          ))}
+
+        <Card title="Comment ça marche">
+          <ol className="text-foreground-muted mt-3 grid list-decimal gap-1.5 pl-5 text-sm">
+            <li>Quelqu'un crée la mission à partir d'une offre de son marché du fret.</li>
+            <li>Les autres la rejoignent, ou acceptent l'invitation.</li>
+            <li>Chacun arrête son camion, sans livraison en cours, et clique sur « Lancer la livraison ».</li>
+            <li>Le même chargement apparaît dans chaque jeu. Roulez ensemble jusqu'à l'arrivée.</li>
+          </ol>
+        </Card>
+      </div>
+    </section>
+  );
+}

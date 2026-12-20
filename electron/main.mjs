@@ -13,6 +13,7 @@ import { readFile, writeFile, mkdir, access, appendFile } from 'node:fs/promises
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { GAMES, activeGame, setActiveGame, nativeVersionOf } from './active-game.mjs';
+import { setTextSaves } from './game.mjs';
 import { NATIVE_GAME_VERSION, detectGameHome, detectGames, inspectGame, versionCompatibility, installPlugin, configureServerTraffic, setDeveloperMode, verifyCustomHomeBridge, verifyMultiplayerProcess, windowsInventory } from './game.mjs';
 import {launchSession,verifyLaunchAssets,gameProcesses} from './session.mjs';
 import {createLaunchDiagnostics} from './launch-diagnostics.mjs';
@@ -23,6 +24,7 @@ import { loadSettings, saveSettings, normalizeServerAddress } from './settings.m
 import { connectionAddress, directId, loadServerPage, probeServers } from './servers.mjs';
 import { startSteamLogin, verifySteamAssertion, fetchSteamProfile, steamIdOf } from './steam-login.mjs';
 import { createSuivi, SUIVI_SERVER_HOST } from './suivi.mjs';
+import { missionRequest } from './missions.mjs';
 import { createStore } from './store.mjs';
 
 const sourceDirectory = dirname(fileURLToPath(import.meta.url));
@@ -398,6 +400,13 @@ else {
     if (!trusted(event)) throw new Error('Action non autorisée.');
     return suivi.overview();
   });
+  // Missions à plusieurs : relayées au service Missions du client multijoueur (seulement quand le jeu est lancé).
+  ipcMain.handle('launcher:missions', async (event, missionAction, data) => {
+    if (!trusted(event)) throw new Error('Action non autorisée.');
+    if (!client) return { ok: false, code: 'offline', error: 'Lance le jeu depuis le launcher pour voir les missions.' };
+    try { return { ok: true, result: await missionRequest(String(missionAction), data ?? {}) }; }
+    catch (error) { return { ok: false, code: error.code ?? null, error: String(error.message ?? error).slice(0, 300) }; }
+  });
   ipcMain.handle('launcher:openExternal', (event, url) => {
     if (!trusted(event)) throw new Error('Action non autorisée.');
     if (typeof url !== 'string' || !trust.isExternal(url)) return { ok: false };
@@ -653,6 +662,8 @@ else {
     await configureServerTraffic(join(gameHome.path,'config.cfg'),join(userDirectory,'game-backups'),trafficPolicy);
     // Mode développeur d'ETS2 (téléportation, console) : seulement avec la permission « game.developer », remis à 0 pour tous les autres.
     await setDeveloperMode(join(gameHome.path,'config.cfg'),join(userDirectory,'game-backups'),canUseDeveloperMode(account));
+    // Missions à plusieurs : sauvegardes en texte pour lire le marché du fret (serveur de la communauté seulement).
+    if(onCommunityServer())await setTextSaves(join(gameHome.path,'config.cfg'),join(userDirectory,'game-backups')).catch(error=>console.warn('Sauvegardes texte : '+error.message));
     phase = 'Lancement d’ETS2 via Steam…'; publish();
     trace.mark('steam.start');
     const result=await launchSession(game,ui,userDirectory,{

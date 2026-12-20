@@ -69,7 +69,15 @@ export function createDispatchSaves({home,now=Date.now}){
   const bytes=await readFile(latest.path);const after=await stat(latest.path);if(after.mtimeMs!==latest.at||after.size!==latest.size)throw Error('ETS2 sauvegarde. Réessaie dans un instant.');const text=decodeDispatchSave(bytes),data=parseDispatchSave(text);
   cached={...latest,bytes,text,data,sha256:hash(bytes)};return cached;
  }
- return {profiles,async catalogue(profile,query=''){
+ return {profiles,
+  // XDK TEAM OFF : offres réelles du marché du fret de la sauvegarde (départ, arrivée, marchandise, remorque, distance),
+  // pour créer une mission à plusieurs depuis le lanceur. Les objets internes de la sauvegarde ne sortent jamais.
+  async offers(profile,query=''){
+   const s=await load(profile),q=String(query).toLowerCase().replace(/\s+/g,'_').slice(0,60);
+   const rows=s.data.offers.filter(o=>!q||o.source.includes(q)||o.destination.includes(q)||o.cargo.includes(q));
+   return {profile,savedAt:s.at,offerCount:s.data.offers.length,offers:rows.slice(0,200).map(({source,destination,cargo,trailerDefinition,unitsCount,distanceKm})=>({source,destination,cargo,trailerDefinition,unitsCount,distanceKm}))};
+  },
+  async catalogue(profile,query=''){
   const s=await load(profile),q=String(query).toLowerCase().slice(0,60),sources=new Set(s.data.offers.map(o=>o.source));
   return {profile,savedAt:s.at,sourceHash:s.sha256,gameTime:s.data.gameTime,companies:s.data.companies.filter(c=>!q||c.id.includes(q)).slice(0,120).map(c=>({...c,pickup:sources.has(c.id)})),companyCount:s.data.companies.length,
    cargo:[...new Map(s.data.offers.filter(o=>!q||o.cargo.includes(q)).map(o=>[o.cargo+'|'+o.trailerDefinition+'|'+o.unitsCount,{id:hash(Buffer.from(o.cargo+'|'+o.trailerDefinition+'|'+o.unitsCount)).slice(0,16),cargo:o.cargo,trailerDefinition:o.trailerDefinition,unitsCount:o.unitsCount}])).values()].slice(0,300),source:'ETS2 save',nativeJobs:true};

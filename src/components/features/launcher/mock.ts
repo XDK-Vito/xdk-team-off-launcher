@@ -104,6 +104,20 @@ export function mockBridge(): Bridge {
         ],
       },
     }),
+    missions: (async (action: string) => {
+      const spec = { title: "Convoi du soir", source: "tradeaux.liege", destination: "itcc.la_rochelle", cargo: "cargo.pears", trailerDefinition: "trailer_def.schmitz.sko.single_3.reefer", unitsCount: 33, distanceKm: 920, visibility: "public" };
+      if (action === "list") return { ok: true, result: { available: true, players: [{ id: "p2", name: "Nardo" }], missions: [
+        { id: "m1", spec, state: "open", revision: 3, createdAt: Date.now() - 600_000, isOwner: true, membership: "accepted", members: [
+          { name: "Trix", state: "accepted", own: true, updatedAt: 1, progress: null },
+          { name: "Nardo", state: "driving", own: false, updatedAt: 2, progress: { state: "driving", cargoDamage: 0.02, at: 2 } } ] },
+        { id: "m2", spec: { ...spec, title: "Bois pour Rotterdam", source: "renar.bruxelles", destination: "fcp.rotterdam", cargo: "cargo.lumber", distanceKm: 210 }, state: "open", revision: 1, createdAt: Date.now(), isOwner: false, membership: null, members: [
+          { name: "Vito", state: "accepted", own: false, updatedAt: 3, progress: null } ] } ] } };
+      if (action === "profiles") return { ok: true, result: { available: true, profiles: [{ id: "profiles/5472697800", name: "Trix" }] } };
+      if (action === "offers") return { ok: true, result: { profile: "profiles/5472697800", savedAt: Date.now(), offerCount: 2, offers: [
+        { source: "tradeaux.liege", destination: "itcc.la_rochelle", cargo: "cargo.pears", trailerDefinition: "trailer_def.a", unitsCount: 33, distanceKm: 920 },
+        { source: "renar.bruxelles", destination: "fcp.rotterdam", cargo: "cargo.lumber", trailerDefinition: "trailer_def.b", unitsCount: 20, distanceKm: 210 } ] } };
+      return { ok: true, result: {} };
+    }) as never,
     getSettings: async () => ({ extraServers: [] }),
     saveSettings: async (value) => ({ extraServers: [], ...value }),
     directServers: async () => [],

@@ -30,6 +30,7 @@ export function createDispatchService({native,transport,home,directory,scope,get
   await ready;if(storageError)throw storageError;
   if(action==='profiles')return {profiles:saves?await saves.profiles():[],available:transport.available(),nativeJobs:true};
   if(action==='catalogue'){if(!saves)throw Error('Dossier Documents d’ETS2 indisponible.');const catalogue=await saves.catalogue(data.profile,data.query),excluded=new Set(getData().unavailableCompanies??[]);return {...catalogue,companies:catalogue.companies.filter(c=>!excluded.has(c.id)),companyCount:Math.max(0,catalogue.companyCount-excluded.size)};}
+  if(action==='offers'){if(!saves)throw Error('Dossier Documents d’ETS2 indisponible.');const result=await saves.offers(data.profile,data.query),excluded=new Set(getData().unavailableCompanies??[]);return {...result,offers:result.offers.filter(o=>!excluded.has(o.source)&&!excluded.has(o.destination))};}
   if(action==='route'){if(!saves)throw Error('Dossier Documents d’ETS2 indisponible.');return saves.route(data.profile,data.source,data.destination);}
   if(action==='prepare'){
    const local=getData();

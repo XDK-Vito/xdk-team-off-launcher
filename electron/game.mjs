@@ -227,6 +227,28 @@ export async function setDeveloperMode(configPath, backupRoot, enabled) {
   return { changed: true, configPath, backup, enabled };
 }
 
+// Missions à plusieurs (XDK TEAM OFF) : le lanceur lit le marché du fret dans la dernière sauvegarde, qui doit être en
+// texte. « g_save_format 2 » : ETS2 écrit ses sauvegardes en texte (il lit toujours les anciennes).
+export function withTextSaves(text) {
+  const expression = /^(\s*uset\s+g_save_format\s+")[^"]*("[^\r\n]*)/gm;
+  const count = [...text.matchAll(expression)].length;
+  if (count > 1) throw new Error('Le réglage g_save_format est en double dans config.cfg.');
+  const separator = text === '' || text.endsWith('\n') ? '' : '\r\n';
+  return count === 1 ? text.replace(expression, (_match, first, last) => `${first}2${last}`) : `${text}${separator}uset g_save_format "2"\r\n`;
+}
+export async function setTextSaves(configPath, backupRoot) {
+  let contents;
+  try { contents = await readFile(configPath, 'utf8'); }
+  catch (error) { if (error.code === 'ENOENT') return { changed: false, configPath }; throw error; }
+  const modified = withTextSaves(contents);
+  if (modified === contents) return { changed: false, configPath };
+  await mkdir(backupRoot, { recursive: true });
+  const backup = join(backupRoot, `ets2-config-saves-${Date.now()}.cfg`);
+  await copyFile(configPath, backup);
+  await writeFile(configPath, modified, 'utf8');
+  return { changed: true, configPath, backup };
+}
+
 // La version d'ETS2 installée correspond-elle à celle exigée par le site (« 1.61.1.9 ») ? Comparaison sur le début de la
 // version du fichier (« 1.61.1.9 », « 1.61.1.9.0 »…), jamais sur une valeur écrite dans l'application : voir requirements.mjs.
 export function versionMatches(actual, required) {

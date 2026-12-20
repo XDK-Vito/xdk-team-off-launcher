@@ -131,6 +131,8 @@ export type Bridge = {
   openExternal(url: string): Promise<{ ok: boolean }>;
   /** Suivi XDK TEAM OFF : bilan et dernières livraisons du chauffeur connecté. */
   suivi(): Promise<SuiviOverview>;
+  /** Missions à plusieurs : relayées au service Missions du client multijoueur (le jeu doit être lancé). */
+  missions<T = unknown>(action: MissionAction, data?: Record<string, unknown>): Promise<MissionReply<T>>;
   getSettings(): Promise<Settings>;
   saveSettings(settings: Partial<Settings>): Promise<Settings>;
   directServers(): Promise<Srv[]>;
@@ -158,6 +160,29 @@ export type SuiviOverview = {
     historique: SuiviDelivery[];
   };
 };
+/** Missions à plusieurs (service Missions d'HeavyMP, sur le serveur de jeu). */
+export type MissionAction = "list" | "get" | "profiles" | "offers" | "route" | "create" | "join" | "invite" | "leave" | "cancel" | "prepare";
+export type MissionReply<T> = { ok: true; result: T } | { ok: false; error: string; code?: "offline" | "unavailable" | null };
+export type MissionSpec = {
+  title: string; source: string; destination: string; cargo: string; trailerDefinition: string;
+  unitsCount: number; distanceKm: number; visibility: "public" | "private";
+};
+export type MissionMemberState = "invited" | "accepted" | "prepared" | "driving" | "delivered" | "cancelled" | "left";
+export type MissionMember = {
+  name: string; state: MissionMemberState; own: boolean; updatedAt: number;
+  progress: { state: string; cargoDamage: number | null; at: number } | null;
+};
+export type Mission = {
+  id: string; spec: MissionSpec; state: "open" | "cancelled" | string; revision: number; createdAt: number;
+  isOwner: boolean; membership: MissionMemberState | null; members: MissionMember[];
+};
+export type MissionList = {
+  available: boolean; missions: Mission[]; players: { id: string; name: string }[];
+  clientPending?: number; syncError?: string;
+};
+export type MissionOffer = { source: string; destination: string; cargo: string; trailerDefinition: string; unitsCount: number; distanceKm: number };
+export type MissionOffers = { profile: string; savedAt: number; offerCount: number; offers: MissionOffer[] };
+export type MissionProfiles = { profiles: { id: string; name: string }[]; available: boolean };
 export type Result = { ok?: boolean; error?: string; state?: LauncherState } | undefined;
 
 declare global {
