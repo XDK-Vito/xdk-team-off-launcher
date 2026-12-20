@@ -85,6 +85,26 @@ test('an optional Workshop folder can be staged with its stored manifest', { tim
   assert.equal((await lstat(join(context.directory, 'content', 'objects', files[0].sha256 + '.scs'))).size, files[0].size);
 });
 
+test('an optional Workshop folder is packed once and packed again only after it changes', { timeout: 10000 }, async t => {
+  const context = await fixture(t);
+  const item = join(context.directory, '987654321');
+  const universal = join(item, 'universal');
+  await mkdir(join(universal, 'def'), {recursive: true});
+  await writeFile(join(item, 'versions.sii'), 'SiiNunit\n{\npackage_version_info : .universal { package_name: "universal" }\n}');
+  await writeFile(join(universal, 'manifest.sii'), manifest());
+  await writeFile(join(universal, 'def', 'weather.sii'), 'weather');
+  const first = (await stageOptionalMod(item, context)).files[0];
+  const object = join(context.directory, 'content', 'objects', first.sha256 + '.scs');
+  const packed = await lstat(object, {bigint: true});
+  await delay(20);
+  const again = (await stageOptionalMod(item, context)).files[0];
+  assert.deepEqual(again, first);
+  assert.equal((await lstat(object, {bigint: true})).mtimeNs, packed.mtimeNs);
+  await writeFile(join(universal, 'def', 'weather.sii'), 'weather v2');
+  const changed = (await stageOptionalMod(item, context)).files[0];
+  assert.notEqual(changed.sha256, first.sha256);
+});
+
 test('native request keeps the server revision and mounts optional archives before required archives', async t => {
   const context = await fixture(t);
   const path = join(context.directory, 'optional.zip');

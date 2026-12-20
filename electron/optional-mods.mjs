@@ -1,6 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {constants, createReadStream, createWriteStream} from 'node:fs';
-import {copyFile, link, lstat, mkdir, mkdtemp, open, readFile, readdir, rename, rmdir, unlink, writeFile} from 'node:fs/promises';
+import {copyFile, link, lstat, mkdir, mkdtemp, open, readFile, readdir, rename, rmdir, statfs, unlink, writeFile} from 'node:fs/promises';
 import {basename, join, resolve} from 'node:path';
 import {pipeline} from 'node:stream/promises';
 import yazl from 'yazl';
@@ -8,7 +8,8 @@ import {MAX_MOD_METADATA, modEntryPath, optionalArchiveMetadata} from './optiona
 import {steamLibraries} from './game.mjs';
 import {decodeProfile, profileFromGameLog, profileMods} from './profile-mods.mjs';
 
-const MAX_OPTIONAL_ARCHIVE_GIB = 10;
+// Les gros packs graphiques du Workshop (Mega Realistic Weather & Graphics : 13 Go) doivent passer.
+const MAX_OPTIONAL_ARCHIVE_GIB = 32;
 const MAX_OPTIONAL_ARCHIVE_BYTES = MAX_OPTIONAL_ARCHIVE_GIB * 1024 ** 3;
 const archiveSelectionError = `Choisis un vrai fichier de mod .scs ou .zip de ${MAX_OPTIONAL_ARCHIVE_GIB} Go maximum.`;
 const archiveName = /\.(?:scs|zip)$/i;
@@ -189,6 +190,38 @@ async function storePackage(source, temp, objects, {expectManifest, gameRoot, ga
 
 const fileStamp=stat=>[stat.dev,stat.ino,stat.size,stat.mtimeNs,stat.ctimeNs].join(':');
 
+// Empreinte d'un mod en dossier (Workshop) : chemin, taille et date de chacun de ses fichiers. Sans elle, le dossier
+// serait réemballé à chaque lancement (plus de 10 Go pour un pack graphique) même quand rien n'a changé.
+async function directoryStamp(root){
+  const hash=createHash('sha256');
+  let bytes=0,count=0;
+  async function scan(folder,prefix){
+    for(const name of (await readdir(folder)).sort()){
+      const path=join(folder,name),stat=await lstat(path,{bigint:true});
+      if(++count>100_000)throw Error('Dossier du mod invalide.');
+      if(stat.isDirectory()){
+        hash.update(`${prefix}${name}/\n`);
+        await scan(path,prefix+name+'/');
+      }else if(stat.isFile()){
+        bytes+=Number(stat.size);
+        hash.update(`${prefix}${name}\0${stat.size}\0${stat.mtimeNs}\n`);
+      }else throw Error('Le mod contient un lien ou un fichier spécial.');
+    }
+  }
+  await scan(root,'');
+  return {stamp:'dir:'+hash.digest('hex'),bytes};
+}
+
+// Le mod est copié dans le cache des serveurs : on prévient avant de remplir le disque.
+async function requireSpace(folder,bytes){
+  const disk=await statfs(folder).catch(()=>null);
+  if(!disk)return;
+  const free=Number(disk.bavail)*Number(disk.bsize);
+  if(free<bytes+1024**3){
+    throw Error(`Pas assez de place : il faut ${Math.ceil(bytes/1024**3)+1} Go libres sur le disque du cache. Choisis un dossier de cache sur un autre disque dans Réglages.`);
+  }
+}
+
 async function optionalCacheRecord(content,source){
   const index=join(content,'optional-index');
   await mkdir(index,{recursive:true});
@@ -218,19 +251,30 @@ export async function stageOptionalMod(selected, {directory, gameRoot, gameVersi
   }
   const source = await contentPackage(selected, gameVersion);
   const original=await lstat(source,{bigint:true});
-  let record;
+  let record,stamp=null;
   if(original.isFile()){
     if(!archiveName.test(source)||original.size>BigInt(MAX_OPTIONAL_ARCHIVE_BYTES))throw Error(archiveSelectionError);
+    stamp=fileStamp(original);
     record=await optionalCacheRecord(content,source).catch(()=>null);
-    const cached=record?await reuseOptional(record,fileStamp(original),objects,gameVersion,gameRoot):null;
-    if(cached&&fileStamp(await lstat(source,{bigint:true}))===fileStamp(original)){
+    const cached=record?await reuseOptional(record,stamp,objects,gameVersion,gameRoot):null;
+    if(cached&&fileStamp(await lstat(source,{bigint:true}))===stamp){
       return {name:basename(selected),files:[cached]};
     }
     // Read only the archive index and manifest before creating a potentially large copy.
     await requireOptional(await optionalArchiveMetadata(source,{expectManifest:true}),gameVersion,gameRoot);
+    await requireSpace(content,Number(original.size));
   }
   const parts = await modParts(source, gameRoot);
   if (parts) await requireOptional(await metadataFile(join(source, 'manifest.sii')), gameVersion, gameRoot);
+  else if(original.isDirectory()){
+    const folder=await directoryStamp(source);
+    if(folder.bytes>MAX_OPTIONAL_ARCHIVE_BYTES)throw Error(`Le mod dépasse ${MAX_OPTIONAL_ARCHIVE_GIB} Go.`);
+    stamp=folder.stamp;
+    record=await optionalCacheRecord(content,source).catch(()=>null);
+    const cached=record?await reuseOptional(record,stamp,objects,gameVersion,gameRoot):null;
+    if(cached)return {name:basename(selected),files:[cached]};
+    await requireSpace(content,folder.bytes);
+  }
   const scratch = await mkdtemp(join(content, 'optional-'));
   const files = [];
   try {
@@ -245,8 +289,8 @@ export async function stageOptionalMod(selected, {directory, gameRoot, gameVersi
       }
     }
     if(record){
-      const stamp=fileStamp(original);
-      if(fileStamp(await lstat(source,{bigint:true}))!==stamp)throw Error('Le mod optionnel a changé pendant la vérification. Réessaie.');
+      const now=original.isFile()?fileStamp(await lstat(source,{bigint:true})):(await directoryStamp(source)).stamp;
+      if(now!==stamp)throw Error('Le mod optionnel a changé pendant la vérification. Réessaie.');
       const sha256=files[0].sha256,objectStamp=fileStamp(await lstat(join(objects,sha256+'.scs'),{bigint:true}));
       const temp=record+'.'+randomUUID()+'.tmp';
       try{
