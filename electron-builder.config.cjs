@@ -9,7 +9,9 @@ module.exports = {
   electronDownload: process.env.ELECTRON_CACHE ? { cache: process.env.ELECTRON_CACHE } : undefined,
   appId: 'fr.xdkteam.launcher',
   productName: 'XDK TEAM OFF',
-  executableName: 'XDK-TEAM-OFF',
+  // Le plugin HeavyMP du jeu n'accepte la session que si le programme du launcher s'appelle « HeavyMP.exe »
+  // (il vérifie le nom du processus). Les raccourcis et la fenêtre gardent le nom XDK TEAM OFF.
+  executableName: 'HeavyMP',
   artifactName: 'XDK-TEAM-OFF-Setup-${version}.${ext}',
   copyright: 'XDK TEAM OFF — Créé avec HeavyMP - https://heavymp.com',
   directories: { output: 'release' },

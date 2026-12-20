@@ -88,6 +88,9 @@ const state = () => ({ launcher: { version: launcherVersion, releasesUrl, autoUp
   players: lastStatus.playerCount??lastStatus.players.length, error: scrub(lastStatus.error), refusal: lastStatus.refusal?{code:String(lastStatus.refusal.code),reason:scrub(lastStatus.refusal.reason??null)}:null, renderer: lastStatus.renderer, appearance: lastStatus.appearance, trailerAppearance:lastStatus.trailerAppearance,
   world:lastStatus.world,worldCompatible:lastStatus.worldCompatible,hornCompatible:lastStatus.hornCompatible
 } : null });
+// Échange avec le plugin HeavyMP du jeu : il lit ses demandes de session dans %APPDATA%\heavymp-launcher,
+// quel que soit le nom du launcher. Le reste des données du launcher reste dans son propre dossier.
+const sessionDirectory = () => join(app.getPath('appData'), 'heavymp-launcher');
 function publish() { if (window && !window.isDestroyed()) window.webContents.send('launcher:status', state()); }
 // Paramètres fournis par le site pour le compte connecté (pseudo de jeu, adresse, salon) : rien n'est saisi par l'utilisateur.
 function validateConfig(value) {
@@ -642,7 +645,7 @@ else {
       const latestOrder=(await discoverLaunchContent(config,fetchOptions)).optionalOrder;
       if(latestOrder?.revision!==optionalOrder?.revision)throw Error('Le serveur a changé l’ordre des mods. Clique encore sur Jouer.');
     }
-    const contentSession=await trace.step('content.session',()=>prepareContentSession(preparedMap,{directory:userDirectory,executable:game.executable,starterCareer,optionalGroups}));
+    const contentSession=await trace.step('content.session',()=>prepareContentSession(preparedMap,{directory:sessionDirectory(),executable:game.executable,starterCareer,optionalGroups}));
     try{
     const hasCareer=standalone?await hasMapCareer(gameDataParent,module):null;
     const careerHint=hasCareer===false?`Dans ETS2, choisis Nouvelle carrière et prends ${module}.mbd comme carte`
@@ -673,7 +676,7 @@ else {
     if(onCommunityServer())await setTextSaves(join(gameHome.path,'config.cfg'),join(userDirectory,'game-backups')).catch(error=>console.warn('Sauvegardes texte : '+error.message));
     phase = 'Lancement d’ETS2 via Steam…'; publish();
     trace.mark('steam.start');
-    const result=await launchSession(game,ui,userDirectory,{
+    const result=await launchSession(game,ui,sessionDirectory(),{
       launchSteam:()=>trace.step('steam.dispatch',()=>launchMapSteam(preparedMap,inventory,{arguments:contentSession.arguments})),
       onWaitingForGame:()=>contentSession.renew(),
       requireWindow:false,

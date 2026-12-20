@@ -103,11 +103,13 @@ test('offres du marché du fret : seulement les champs utiles, filtrées par vil
   await assert.rejects(saves.offers('profiles/9999'), /profil/);
 });
 
-test('ports déjà pris : le launcher HeavyMP ouvert est nommé', async () => {
-  const { busyLaunchers, portsInUseMessage } = await import('../electron/port-holder.mjs');
-  const csv = '"System Idle Process","0","Services","0","8 K"\r\n"HeavyMP.exe","17932","Console","1","90 000 K"\r\n';
-  assert.deepEqual(busyLaunchers(csv), ['le launcher HeavyMP']);
-  assert.deepEqual(busyLaunchers('"node.exe","1","Console","1","1 K"'), []);
-  assert.match(await portsInUseMessage({ list: async () => csv }), /^Le launcher HeavyMP est encore ouvert/);
+test('ports déjà pris : le launcher HeavyMP officiel est nommé, pas le nôtre', async () => {
+  const { otherLaunchers, portsInUseMessage } = await import('../electron/port-holder.mjs');
+  const own = 'G:\\serveur ets\\XDK-TEAM-OFF\\HeavyMP.exe';
+  const paths = `${own}\r\n${own}\r\nG:\\serveur ets\\HeavyMP\\HeavyMP.exe\r\n\r\n`;
+  assert.deepEqual(otherLaunchers(paths, own.toUpperCase()), ['G:\\serveur ets\\HeavyMP']);
+  assert.deepEqual(otherLaunchers(`${own}\r\n`, own), []);
+  assert.match(await portsInUseMessage({ list: async () => paths, ownExecutable: own }), /^Le launcher HeavyMP officiel est encore ouvert \(G:\\serveur ets\\HeavyMP\)/);
+  assert.match(await portsInUseMessage({ list: async () => `${own}\r\n`, ownExecutable: own }), /Un autre client multijoueur/);
   assert.match(await portsInUseMessage({ list: async () => { throw new Error('x'); } }), /Un autre client multijoueur/);
 });

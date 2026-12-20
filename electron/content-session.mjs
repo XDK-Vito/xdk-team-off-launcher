@@ -1,4 +1,4 @@
-import {readFile,writeFile,rename,unlink,lstat} from 'node:fs/promises';
+import {readFile,writeFile,rename,unlink,lstat,mkdir} from 'node:fs/promises';
 import {createHash,randomBytes} from 'node:crypto';
 import {activeGame} from './active-game.mjs';
 import {createReadStream} from 'node:fs';
@@ -51,6 +51,7 @@ export async function prepareContentSession(staged,{directory,executable,launche
  b.writeUInt32LE(probes.length,124);let offset=128+files.length*40;
  for(const probe of probes){const path=Buffer.from(probe.path);b.writeUInt32LE(path.length,offset);b.writeBigUInt64LE(BigInt(probe.size),offset+4);Buffer.from(probe.sha256,'hex').copy(b,offset+12);path.copy(b,offset+44);offset+=44+path.length;}
  const request=join(directory,'content-request.bin'),response=join(directory,'content-response.bin'),earlyResponse=join(directory,'menu-early-response.bin'),temporary=join(directory,'content-'+nonce.toString('hex')+'.tmp');
+ await mkdir(directory,{recursive:true});
  await safeExchange(request);await safeExchange(response);await safeExchange(earlyResponse);
  let claimed=false,renewedAt=0;
  const publish=async()=>{b.writeBigUInt64LE(BigInt(now()+45000),24);await writeFile(temporary,b,{flag:'wx',mode:0o600});await rename(temporary,request);renewedAt=now();};
