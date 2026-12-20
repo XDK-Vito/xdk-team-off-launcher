@@ -5,6 +5,8 @@ if (!/^[a-z0-9-]+\/[a-z0-9_.-]+$/i.test(releaseRepository)) throw Error('HEAVYMP
 const [owner, repo] = releaseRepository.split('/');
 // Le service réseau, le client, le protocole commun, le téléphone et les binaires sont copiés dans resources/payload.
 module.exports = {
+  // Cache du téléchargement d'Electron sur G: (le cache par défaut sur C: échoue sur ce PC).
+  electronDownload: process.env.ELECTRON_CACHE ? { cache: process.env.ELECTRON_CACHE } : undefined,
   appId: 'fr.xdkteam.launcher',
   productName: 'XDK TEAM OFF',
   executableName: 'XDK-TEAM-OFF',
