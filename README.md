@@ -43,6 +43,9 @@ Le lanceur se met à jour tout seul quand une nouvelle version sort.
 
 - Le lanceur garde ses réglages dans `%APPDATA%\xdk-team-off-launcher`. Le plugin du jeu échange avec lui par
   `%APPDATA%\heavymp-launcher`, et son programme s'appelle `HeavyMP.exe` : le plugin HeavyMP du jeu l'exige.
+- Les fichiers des mods (serveur et mods perso) sont dans `%APPDATA%\heavymp-launcher\content`, là où le plugin du jeu
+  les lit. Ce dossier est partagé avec le lanceur HeavyMP officiel. Pour le mettre sur un autre disque : Réglages ›
+  Choisir le dossier du cache.
 - La connexion Steam donne seulement ton identifiant Steam, ton nom et ton avatar publics. Le lanceur ne voit jamais ton
   mot de passe Steam.
 - Le suivi garde tes livraisons faites sur le serveur de la team, avec ton nom et ton avatar Steam. Elles sont visibles

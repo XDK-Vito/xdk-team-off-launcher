@@ -66,6 +66,19 @@ async function recoverCache(userDirectory){
  return restored.base;
 }
 
+// Jusqu'à la 1.1.2, le cache était dans le dossier du launcher (xdk-team-off-launcher), mais le plugin du jeu lit les
+// fichiers dans %APPDATA%\heavymp-launcher\content. On y déplace l'ancien cache (dossier ou lien vers un autre disque)
+// s'il n'y en a pas encore. Sinon l'ancien reste en place, sans servir.
+export function migrateCacheHome(oldHome,newHome){
+ return cacheTask(newHome,async()=>{
+  const from=join(oldHome,'content'),to=join(newHome,'content');
+  if(same(from,to)||!await info(from)||await info(to))return false;
+  await mkdir(newHome,{recursive:true});
+  await rename(from,to);
+  return true;
+ });
+}
+
 export async function cacheBase(userDirectory){
  const {base}=await cacheStorage(userDirectory);
  return base??cacheTask(userDirectory,()=>recoverCache(userDirectory));

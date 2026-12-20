@@ -3,7 +3,7 @@ import {watchMapSession} from './map-session.mjs';
 import {hasMapCareer} from './profile-mods.mjs';
 import {discoverMap,discoverLaunchContent,serverContentOrigin,launchMapSteam,restoreProfileMods} from './content.mjs';
 import {listServerCache,removeServerCacheFile,serverCacheFile,serverCacheFolder,stageServerContent} from './content-manager.mjs';
-import {cacheBase,cacheFolderLabel,moveServerCache} from './cache-location.mjs';
+import {cacheBase,cacheFolderLabel,migrateCacheHome,moveServerCache} from './cache-location.mjs';
 import {createLauncherUpdater,launcherUpdatesEnabled} from './launcher-updater.mjs';
 import {prepareContentSession} from './content-session.mjs';
 import {chooseOptionalProfile,resolveOptionalMods} from './optional-mods.mjs';
@@ -69,7 +69,7 @@ function resetGameSession() {
 }
 // Compte (api/sync : bannissement, Steam, grade, permissions en jeu), mise à jour exigée par le site, ticket de la 1re connexion, dernière synchronisation.
 let account = null, updateRequired = null, firstTicket = null;
-let phase = 'Recherche d’ETS2…', error = '', lastStatus = null, preferences = {}, userDirectory, selecting = Promise.resolve();
+let phase = 'Recherche d’ETS2…', error = '', lastStatus = null, preferences = {}, userDirectory, cacheHome, selecting = Promise.resolve();
 // L'adresse du serveur ne doit jamais atteindre la page : l'état public n'expose que l'identifiant du serveur,
 // et les messages d'erreur sont nettoyés de toute adresse (nom d'hôte, IP) avant d'être transmis.
 const scrub = text => scrubAddress(text, config?.host);
@@ -125,7 +125,7 @@ async function checkServerFiles(map, download) {
   const revision=map?.revision??null;
   if(map&&!game)throw Error('Choisis le dossier d’ETS2 avant de vérifier les fichiers du serveur.');
   return stageServerContent(map,{
-    directory:await cacheBase(userDirectory),serverId,gameRoot:game?.root,...contentFetch,download,
+    directory:await cacheBase(cacheHome),serverId,gameRoot:game?.root,...contentFetch,download,
     onContentProgress:progress=>reportServerContent(progress,revision)
   });
 }
@@ -300,6 +300,10 @@ else {
   });
   await app.whenReady();
   userDirectory = app.getPath('userData'); await mkdir(userDirectory, { recursive: true });
+  // Le plugin du jeu lit les fichiers des mods dans %APPDATA%\heavymp-launcher\content : le cache des serveurs doit
+  // être là (il est partagé avec le launcher HeavyMP officiel, les fichiers sont rangés par empreinte).
+  cacheHome = sessionDirectory();
+  await migrateCacheHome(userDirectory, cacheHome).catch(failure => console.log('Ancien cache non déplacé : ' + failure.message));
   await restoreStoppedProfiles().catch(e=>{error=e.message;});
   try { preferences = JSON.parse(await readFile(join(userDirectory, 'preferences.json'), 'utf8')); } catch {}
   Menu.setApplicationMenu(null);
@@ -445,7 +449,7 @@ else {
   ipcMain.handle('launcher:directServers', async event => {
     if (!trusted(event)) throw new Error('Action non autorisée.');
     const rows=await probeServers(settings.extraServers,discover,server=>fetchCommunityLogo(server,contentFetch),contentFetch);
-    const directory=await cacheBase(userDirectory).catch(()=>null);
+    const directory=await cacheBase(cacheHome).catch(()=>null);
     return Promise.all(rows.map(async row=>{
       const cache=directory&&await listServerCache(directory,row.id).catch(()=>null);
       return {...row,hasCache:Boolean(cache),cachedFileCount:cache?.files.filter(file=>file.cached).length??0,cachedRevision:cache?.files.every(file=>file.cached)?cache.revision:null};
@@ -458,7 +462,7 @@ else {
   });
   ipcMain.handle('launcher:cache:location',async event=>{
     if(!trusted(event))throw Error('Action non autorisée.');
-    return cacheFolderLabel(userDirectory);
+    return cacheFolderLabel(cacheHome);
   });
   ipcMain.handle('launcher:cache:choose',event=>action(event,async()=>{
     if((await windowsInventory()).running)throw Error('Ferme ETS2 avant de déplacer les fichiers des serveurs.');
@@ -470,7 +474,7 @@ else {
     if(response!==1)return {};
     if((await windowsInventory()).running)throw Error('Ferme ETS2 avant de déplacer les fichiers des serveurs.');
     phase='Déplacement du cache…';publish();
-    const result=await moveServerCache(userDirectory,picked.filePaths[0],{progress(copied,total){
+    const result=await moveServerCache(cacheHome,picked.filePaths[0],{progress(copied,total){
       phase=total?`Déplacement du cache… ${Math.floor(copied/total*100)}%`:'Création du dossier du cache…';publish();
     }});
     phase=game?.compatible?'ETS2 trouvé · prêt à lancer':'Cache déplacé';
@@ -480,12 +484,12 @@ else {
   ipcMain.handle('launcher:cache:list',async(event,id)=>{
     if(!trusted(event))throw Error('Action non autorisée.');
     checkSavedServer(id);
-    return (await listServerCache(await cacheBase(userDirectory),id))?.files??[];
+    return (await listServerCache(await cacheBase(cacheHome),id))?.files??[];
   });
   ipcMain.handle('launcher:cache:open',async(event,id,digest)=>{
     if(!trusted(event))throw Error('Action non autorisée.');
     checkSavedServer(id);
-    const directory=await cacheBase(userDirectory);
+    const directory=await cacheBase(cacheHome);
     if(digest!==undefined){
       const file=await serverCacheFile(directory,id,digest);
       if(!file)throw Error('Ce fichier manque dans le cache.');
@@ -499,7 +503,7 @@ else {
   ipcMain.handle('launcher:cache:remove',(event,id,digest)=>action(event,async()=>{
     checkSavedServer(id);
     if((await windowsInventory()).running)throw Error('Ferme ETS2 avant de supprimer des fichiers du cache.');
-    const directory=await cacheBase(userDirectory);
+    const directory=await cacheBase(cacheHome);
     const cache=await listServerCache(directory,id);
     const files=cache?.files.filter(item=>item.cached&&(digest===undefined||item.sha256===digest))??[];
     if(!files.length)throw Error('Aucun fichier téléchargé correspondant dans le cache de ce serveur.');
@@ -606,8 +610,8 @@ else {
     if(map&&!preparedMap)throw Error('Les fichiers du serveur doivent être mis à jour. Télécharge-les avant de jouer.');
     const gameHome=await trace.step('game.home',()=>detectGameHome(inventory,identityStore.identity()?.steamId,game));
     if(gameHome.blocked)throw Error('L’option de lancement Steam '+gameHome.blocked+' bloque le multijoueur. Vérifie ETS2 → Propriétés → Général → Options de lancement.');
-    const cacheDirectory=await cacheBase(userDirectory);
-    if(gameHome.customHome||cacheDirectory!==userDirectory)await trace.step('game.content-bridge',()=>verifyCustomHomeBridge(plugin,{relocatedCache:cacheDirectory!==userDirectory}));
+    const cacheDirectory=await cacheBase(cacheHome);
+    if(gameHome.customHome||cacheDirectory!==cacheHome)await trace.step('game.content-bridge',()=>verifyCustomHomeBridge(plugin,{relocatedCache:cacheDirectory!==cacheHome}));
     phase = 'Installation du plugin multijoueur…'; publish();
     await trace.step('plugin.install',()=>installPlugin(game,plugin,join(userDirectory,'plugin-backups'),
       windowsInventory,join(payloadRoot,'native','heavymp-render.ini')));

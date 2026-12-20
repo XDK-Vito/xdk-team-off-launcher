@@ -15,7 +15,7 @@ import {CONTENT_EXECUTABLE_SHA256, prepareContentSession, orderedContent} from '
 import {discoverLaunchContent} from '../electron/content.mjs';
 import {cachedContentRevision,listServerCache,removeServerCacheFile,serverCacheFile,serverCacheFolder,stageServerContent} from '../electron/content-manager.mjs';
 import {detectGameHome,gameLaunchOptions,validateMultiplayerLaunch} from '../electron/game.mjs';
-import {cacheBase,cacheFolderLabel,moveServerCache} from '../electron/cache-location.mjs';
+import {cacheBase,cacheFolderLabel,migrateCacheHome,moveServerCache} from '../electron/cache-location.mjs';
 import {mapRevision} from '../payload/server/shared/content.mjs';
 import {describeOptionalOrder} from '../payload/server/shared/optional-order.mjs';
 
@@ -551,4 +551,21 @@ test('an unavailable Windows cache drive can be replaced by choosing a new folde
   assert.equal(oldCopy,null);
   assert.equal(await cacheFolderLabel(user),path);
   assert.ok((await lstat(path)).isDirectory());
+});
+
+test('the old launcher cache moves to the folder the game plugin reads, never over an existing cache', async t => {
+  const context = await fixture(t);
+  const oldHome = join(context.directory, 'xdk-team-off-launcher');
+  const newHome = join(context.directory, 'heavymp-launcher');
+  await mkdir(join(oldHome, 'content', 'objects'), {recursive: true});
+  await writeFile(join(oldHome, 'content', 'objects', 'a.scs'), 'mod');
+  assert.equal(await migrateCacheHome(oldHome, newHome), true);
+  assert.equal(await readFile(join(newHome, 'content', 'objects', 'a.scs'), 'utf8'), 'mod');
+  await assert.rejects(lstat(join(oldHome, 'content')), {code: 'ENOENT'});
+  assert.equal(await cacheBase(newHome), newHome);
+  await mkdir(join(oldHome, 'content'), {recursive: true});
+  await writeFile(join(oldHome, 'content', 'old.txt'), 'old');
+  assert.equal(await migrateCacheHome(oldHome, newHome), false);
+  assert.equal(await readFile(join(oldHome, 'content', 'old.txt'), 'utf8'), 'old');
+  assert.equal(await migrateCacheHome(oldHome, join(context.directory, 'absent', 'x')) , true);
 });
