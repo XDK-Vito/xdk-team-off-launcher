@@ -25,6 +25,7 @@ import { connectionAddress, directId, loadServerPage, probeServers } from './ser
 import { startSteamLogin, verifySteamAssertion, fetchSteamProfile, steamIdOf } from './steam-login.mjs';
 import { createSuivi, SUIVI_SERVER_HOST } from './suivi.mjs';
 import { missionRequest } from './missions.mjs';
+import { portsInUseMessage } from './port-holder.mjs';
 import { createStore } from './store.mjs';
 
 const sourceDirectory = dirname(fileURLToPath(import.meta.url));
@@ -273,7 +274,7 @@ async function action(event, callback) {
   try { result = await callback(); }
   catch (exception) { if(exception.code==='session_expired')return {ok:false,error:exception.message};
     error = exception.code === 'EADDRINUSE'
-    ? 'Un autre client multijoueur utilise déjà les ports locaux. Ferme l’ancien client ou la démo, puis réessaie.'
+    ? await portsInUseMessage()
     : exception.code === 'EACCES' || exception.code === 'EPERM'
       ? 'Accès au dossier du jeu refusé. Vérifie les droits de ce dossier, puis réessaie.' : exception.message; return { ok: false, error: scrub(error) }; }
   finally { await restoreStoppedProfiles().catch(e=>{error=error?error+' · '+e.message:e.message;});busy=false;publish(); }

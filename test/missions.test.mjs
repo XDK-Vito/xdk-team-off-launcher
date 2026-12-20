@@ -102,3 +102,12 @@ test('offres du marché du fret : seulement les champs utiles, filtrées par vil
   assert.equal((await saves.offers('profiles/4142', 'paris')).offers.length, 0);
   await assert.rejects(saves.offers('profiles/9999'), /profil/);
 });
+
+test('ports déjà pris : le launcher HeavyMP ouvert est nommé', async () => {
+  const { busyLaunchers, portsInUseMessage } = await import('../electron/port-holder.mjs');
+  const csv = '"System Idle Process","0","Services","0","8 K"\r\n"HeavyMP.exe","17932","Console","1","90 000 K"\r\n';
+  assert.deepEqual(busyLaunchers(csv), ['le launcher HeavyMP']);
+  assert.deepEqual(busyLaunchers('"node.exe","1","Console","1","1 K"'), []);
+  assert.match(await portsInUseMessage({ list: async () => csv }), /^Le launcher HeavyMP est encore ouvert/);
+  assert.match(await portsInUseMessage({ list: async () => { throw new Error('x'); } }), /Un autre client multijoueur/);
+});
