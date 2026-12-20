@@ -20,6 +20,7 @@
     "binaries": "node scripts/import-binaries.mjs",
     "sync": "node scripts/sync-payload.mjs",
     "package": "npm run build && node scripts/check-payload.mjs && electron-builder --win --config electron-builder.config.cjs --publish never",
+    "package:hub": "node scripts/hub-zip.mjs",
     "package:portable": "npm run build && node scripts/check-payload.mjs && electron-builder --win portable --config electron-builder.config.cjs --publish never"
   },
   "dependencies": {

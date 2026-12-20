@@ -12,8 +12,11 @@ du lanceur libre d'HeavyMP.
 
 ## Télécharger
 
-[**Télécharger le lanceur XDK TEAM OFF**](https://github.com/XDK-Vito/xdk-team-off-launcher/releases/latest/download/XDK-TEAM-OFF-Setup-1.0.9.exe)
-(Windows 10 ou 11, 64 bits). Toutes les versions sont dans les [releases](https://github.com/XDK-Vito/xdk-team-off-launcher/releases).
+[**Télécharger le lanceur XDK TEAM OFF**](https://github.com/XDK-Vito/xdk-team-off-launcher/releases/latest) : prends
+`XDK-TEAM-OFF-Setup-….exe` (Windows 10 ou 11, 64 bits). Toutes les versions sont dans les
+[releases](https://github.com/XDK-Vito/xdk-team-off-launcher/releases).
+
+Il est aussi dans le **XDK Hub** : le Hub l'installe et le met à jour tout seul.
 
 ## Installer
 
@@ -29,6 +32,8 @@ Le lanceur se met à jour tout seul quand une nouvelle version sort.
 
 - **Serveur de la team** : le serveur XDK TEAM OFF est déjà dans la liste. Tu peux en ajouter d'autres dans Réglages.
 - **Mods du serveur** : le lanceur télécharge et vérifie les mods demandés par le serveur (peintures de la team, packs…).
+- **Missions à plusieurs** : une mission créée dans l'onglet Missions se rejoint depuis le lanceur des autres joueurs.
+- **Entreprises** : crée ou rejoins une entreprise (comme TruckBook), avec son équipe, ses rôles et son bilan.
 - **Mon suivi** : chaque livraison faite sur le serveur de la team (ville de départ et d'arrivée, marchandise, distance,
   gain, dégâts, camion) part vers le site de suivi de la team. L'onglet **Mon suivi** montre ton bilan et tes dernières
   livraisons. Si le site ne répond pas, les livraisons attendent sur ton PC et repartent plus tard.
@@ -36,7 +41,8 @@ Le lanceur se met à jour tout seul quand une nouvelle version sort.
 
 ## Tes données
 
-- Le lanceur garde ses réglages dans `%APPDATA%\xdk-team-off-launcher`.
+- Le lanceur garde ses réglages dans `%APPDATA%\xdk-team-off-launcher`. Le plugin du jeu échange avec lui par
+  `%APPDATA%\heavymp-launcher`, et son programme s'appelle `HeavyMP.exe` : le plugin HeavyMP du jeu l'exige.
 - La connexion Steam donne seulement ton identifiant Steam, ton nom et ton avatar publics. Le lanceur ne voit jamais ton
   mot de passe Steam.
 - Le suivi garde tes livraisons faites sur le serveur de la team, avec ton nom et ton avatar Steam. Elles sont visibles
@@ -46,7 +52,8 @@ Le lanceur se met à jour tout seul quand une nouvelle version sort.
 
 Le fonctionnement technique (construction, dossiers, sécurité) est décrit dans [docs/README-HeavyMP.md](docs/README-HeavyMP.md),
 le README d'origine du lanceur HeavyMP. Pour fabriquer l'installateur : `npm ci`, puis `npm run package` (installateur dans
-`release/`). Les tests : `node --test test/`.
+`release/`). Version pour le XDK Hub : `npm run package:hub` (`release/XDK-TEAM-OFF-Windows.zip` et `release/icon.png`,
+à mettre dans la même release que l'installateur). Les tests : `node --test test/`.
 
 ## Composants d'autres projets
 
