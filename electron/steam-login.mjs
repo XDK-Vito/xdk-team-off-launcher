@@ -23,7 +23,7 @@ export function buildLoginUrl(returnTo, realm) {
   return url.href;
 }
 
-const PAGE = message => `<!doctype html><meta charset="utf-8"><title>HeavyMP</title><style>body{font:16px system-ui;background:#090a0f;color:#e4e8f1;display:grid;place-items:center;height:100vh;margin:0}main{text-align:center;max-width:26rem;padding:2rem}</style><main><h1>${message}</h1><p>You can close this tab and go back to the HeavyMP launcher.</p></main>`;
+const PAGE = message => `<!doctype html><meta charset="utf-8"><title>XDK TEAM OFF</title><style>body{font:16px system-ui;background:#090a0f;color:#e4e8f1;display:grid;place-items:center;height:100vh;margin:0}main{text-align:center;max-width:26rem;padding:2rem}</style><main><h1>${message}</h1><p>Tu peux fermer cet onglet et revenir au launcher XDK TEAM OFF.</p></main>`;
 
 /**
  * Lance une connexion : ouvre Steam dans le navigateur et attend la réponse sur l'adresse locale.
@@ -35,7 +35,7 @@ export function startSteamLogin({ openExternal, timeoutMs = 180000 }) {
   let server, timer, finish, fail;
   const promise = new Promise((resolve, reject) => { finish = resolve; fail = reject; });
   const close = () => { clearTimeout(timer); server?.closeAllConnections?.(); server?.close(); };
-  const cancel = () => { fail(Object.assign(new Error('Sign-in cancelled.'), { code: 'cancelled' })); close(); };
+  const cancel = () => { fail(Object.assign(new Error('Connexion annulée.'), { code: 'cancelled' })); close(); };
 
   server = createServer((request, response) => {
     // Un seul chemin, uniquement depuis la boucle locale : tout le reste est refusé.
@@ -50,15 +50,15 @@ export function startSteamLogin({ openExternal, timeoutMs = 180000 }) {
     const valid = params['openid.mode'] === 'id_res' && params.state === state && steamIdOf(params)
       && params['openid.return_to'] === `http://127.0.0.1:${port}/callback?state=${state}`;
     response.writeHead(valid ? 200 : 400, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-    response.end(PAGE(valid ? 'Signed in with Steam' : 'Sign-in failed'));
+    response.end(PAGE(valid ? 'Connecté avec Steam' : 'Échec de la connexion'));
     if (valid) { finish({ params, steamId: steamIdOf(params) }); close(); }
-    else if (params['openid.mode'] === 'cancel') { fail(Object.assign(new Error('Sign-in cancelled.'), { code: 'cancelled' })); close(); }
+    else if (params['openid.mode'] === 'cancel') { fail(Object.assign(new Error('Connexion annulée.'), { code: 'cancelled' })); close(); }
   });
   server.on('error', error => { fail(error); close(); });
   server.listen(0, '127.0.0.1', () => {
     const port = server.address().port;
     const returnTo = `http://127.0.0.1:${port}/callback?state=${state}`;
-    timer = setTimeout(() => { fail(Object.assign(new Error('Steam sign-in timed out.'), { code: 'timeout' })); close(); }, timeoutMs);
+    timer = setTimeout(() => { fail(Object.assign(new Error('La connexion Steam a pris trop de temps.'), { code: 'timeout' })); close(); }, timeoutMs);
     try { openExternal(buildLoginUrl(returnTo, `http://127.0.0.1:${port}`)); } catch (error) { fail(error); close(); }
   });
   return { promise, cancel };

@@ -32,8 +32,9 @@
 /* Section and page title: bold italic, normal case; a word wrapped in .text-primary takes the brand colour */
 .hm-title {
   font-family: var(--font-display), var(--font-inter), sans-serif;
-  font-weight: 700;
+  font-weight: 800;
   font-style: italic;
+  font-stretch: 118%;
   letter-spacing: -0.01em;
   line-height: 1.12;
 }

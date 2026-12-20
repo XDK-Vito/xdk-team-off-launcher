@@ -14,15 +14,15 @@ export function ServerFeatures({ collisions, traffic, className }: Pick<Srv, "co
   return (
     <dl className={cx("flex shrink-0 items-center", className)}>
       {([
-        { label: "Player collisions", value: collisions, Icon: Shield },
-        { label: "AI traffic", value: traffic, Icon: Car },
+        { label: "Collisions joueurs", value: collisions, Icon: Shield },
+        { label: "Trafic IA", value: traffic, Icon: Car },
       ]).map(({ label, value, Icon }) => (
         <div key={label} className="flex items-center gap-2">
           <Icon className="text-foreground-subtle size-4 shrink-0" aria-hidden />
           <div>
             <dt className="text-foreground-subtle text-xs whitespace-nowrap">{label}</dt>
             <dd className={cx("text-sm font-medium", value === true ? "text-success" : "text-foreground-intense")}>
-              {value == null ? "Unavailable" : value ? "Enabled" : "Disabled"}
+              {value == null ? "Indisponible" : value ? "Oui" : "Non"}
             </dd>
           </div>
         </div>
@@ -60,30 +60,30 @@ export function StatusDot({ tone }: { tone: "ok" | "bad" | "idle" | "busy" }) {
 }
 
 export function fileSize(bytes: number) {
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KiB`;
-  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MiB`;
-  return `${(bytes / 1024 ** 3).toFixed(2)} GiB`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} Ko`;
+  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} Mo`;
+  return `${(bytes / 1024 ** 3).toFixed(2)} Go`;
 }
 
 function FileProgress({ content }: { content: ServerContentProgress }) {
-  if (content.stage === "empty") return <span>No server files to download</span>;
+  if (content.stage === "empty") return <span>Aucun fichier serveur à télécharger</span>;
   if (content.stage === "failed") return null;
-  if (content.stage === "checking") return <span>Checking server files in your cache</span>;
+  if (content.stage === "checking") return <span>Vérification des fichiers du serveur dans ton cache</span>;
   if (content.stage === "required") return (
-    <span>{content.totalBytes > 0 ? `${fileSize(content.totalBytes)} to download` : "Update to restore files"} · {content.completedFiles} of {content.totalFiles} files ready</span>
+    <span>{content.totalBytes > 0 ? `${fileSize(content.totalBytes)} à télécharger` : "Mets à jour pour remettre les fichiers"} · {content.completedFiles} sur {content.totalFiles} fichiers prêts</span>
   );
   if (content.stage === "ready") return (
-    <span>{content.totalFiles} server {content.totalFiles === 1 ? "file" : "files"} ready{content.totalBytes === 0 ? " from cache" : ` · ${fileSize(content.totalBytes)} updated`}</span>
+    <span>{content.totalFiles} {content.totalFiles === 1 ? "fichier serveur prêt" : "fichiers serveur prêts"}{content.totalBytes === 0 ? " depuis le cache" : ` · ${fileSize(content.totalBytes)} mis à jour`}</span>
   );
   return (
     <div className="w-full space-y-1 text-left">
-      <progress className="block h-2 w-full accent-primary" aria-label="Server download progress" value={content.receivedBytes} max={content.totalBytes} />
+      <progress className="block h-2 w-full accent-primary" aria-label="Progression du téléchargement" value={content.receivedBytes} max={content.totalBytes} />
       <div className="flex justify-between gap-2 text-xs tabular-nums">
         <span>{fileSize(content.receivedBytes)} / {fileSize(content.totalBytes)}</span>
-        <span>{content.completedFiles} / {content.totalFiles} ready</span>
+        <span>{content.completedFiles} / {content.totalFiles} prêts</span>
       </div>
       {content.activity?.length ? (
-        <ul aria-label="Recent file activity" className="space-y-0.5 text-xs">
+        <ul aria-label="Activité récente des fichiers" className="space-y-0.5 text-xs">
           {content.activity.map((line, index) => <li className="truncate" key={index} title={line}>{line}</li>)}
         </ul>
       ) : <div className="truncate text-xs" title={content.file}>{content.file}</div>}
@@ -114,7 +114,7 @@ export function PlayControls({ className }: { className?: string }) {
         {hint}
         {model.beta && me && (
           <a href={me.config.betaUrl} target="_blank" rel="noopener" className="text-primary font-semibold hover:underline">
-            Join the beta
+            Rejoindre la bêta
           </a>
         )}
       </div>
@@ -143,7 +143,7 @@ export function SelectedBar() {
   const name = selected?.name ?? (selectedId && selectedId === me?.config.defaultServerId ? me.config.defaultServerName : serversFailed ? t("serversDown") : t("loading"));
   const busy = selecting || Boolean(launcher?.config?.connecting) || handshaking;
   const online = connected || (!busy && Boolean(selected?.online));
-  const label = connected ? (launcher?.sessionReady ? "Game connected" : "Launcher connected") : busy ? t("connecting") : selected ? (selected.online ? t("online") : t("offline")) : serversFailed ? t("unavailable") : t("connecting");
+  const label = connected ? (launcher?.sessionReady ? "Jeu connecté" : "Launcher connecté") : busy ? t("connecting") : selected ? (selected.online ? t("online") : t("offline")) : serversFailed ? t("unavailable") : t("connecting");
   const net = launcher?.network;
   const total = players?.count ?? selected?.playerCount;
   const max = players?.maxPlayers ?? selected?.maxPlayers;
@@ -151,14 +151,14 @@ export function SelectedBar() {
     <div className="border-border bg-background relative z-10 flex shrink-0 flex-wrap items-end justify-between gap-4 border-t px-7 py-4">
       {connected && net?.announcement && (
         <div role="status" className="border-border bg-background-muted w-full rounded-xl border px-4 py-2 text-sm">
-          <strong className="mr-2 text-foreground-intense">Server announcement</strong>
+          <strong className="mr-2 text-foreground-intense">Annonce du serveur</strong>
           <span className="text-foreground-muted break-words">{net.announcement}</span>
         </div>
       )}
       <div className="border-border-strong bg-background-muted flex h-[4.5rem] w-[26rem] max-w-full items-center gap-4 rounded-xl border px-4">
         <ServerAvatar server={selected} className="size-11" />
         <span className="min-w-0 flex-1">
-          <span className="hm-eyebrow block !text-[0.6rem]">Selected server</span>
+          <span className="hm-eyebrow block !text-[0.6rem]">Serveur choisi</span>
           <b className="text-foreground-intense block truncate text-base font-semibold"><Flag code={selected?.country} className="mr-2" /><ServerName name={name} colors={selected?.nameColors} /></b>
         </span>
         <span className="flex flex-col items-end gap-1 text-xs">
@@ -168,7 +168,7 @@ export function SelectedBar() {
           </span>
         </span>
         {connected && Number.isFinite(net?.pingMs) && (
-          <span className="border-border text-foreground-muted inline-flex items-center gap-1 rounded-md border px-2 py-1 font-mono text-[0.7rem]" title="Latency to the multiplayer network">
+          <span className="border-border text-foreground-muted inline-flex items-center gap-1 rounded-md border px-2 py-1 font-mono text-[0.7rem]" title="Latence vers le réseau multijoueur">
             <Signal className="size-3" aria-hidden /> {Math.round(net!.pingMs as number)} ms
           </span>
         )}

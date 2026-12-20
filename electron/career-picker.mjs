@@ -12,7 +12,7 @@ export function createCareerPicker() {
   return {
     current: () => pending?.request ?? null,
     request(careers, preferredIndex) {
-      if (pending) throw new Error('A career choice is already open.');
+      if (pending) throw new Error('Un choix de carrière est déjà ouvert.');
       return new Promise(resolve => {
         pending = { request: { token: randomUUID(), careers, preferredIndex }, resolve };
       });

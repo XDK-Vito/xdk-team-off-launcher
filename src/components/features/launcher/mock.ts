@@ -9,22 +9,22 @@ const server = (over: Partial<Srv> & Pick<Srv, "id" | "name">): Srv => ({
 });
 
 const servers: Srv[] = [
-  server({ id: "eu1", name: "Server One", country: "FR", category: "OFFICIAL", summary: "The main server", playerCount: 47, maxPlayers: 128, allowOptionalMods: true }),
-  server({ id: "eu2", name: "Server Two", category: "OFFICIAL", summary: "Relaxed convoys, all day", playerCount: 21, maxPlayers: 128, traffic: false }),
-  server({ id: "pm", name: "Promods Lovers", country: "DE", nameColors: "ff3b30,ff5a2c,ff7a1f,ff9a14,ffba0a,ffd60a,b8e00c,34c759,00c7be,0a84ff,5e5ce6,bf5af2,ff2d92,ff2d92", category: "PARTNER", promoted: true, patreon: true, summary: "Long hauls across ProMods", playerCount: 9, maxPlayers: 32 }),
+  server({ id: "eu1", name: "Serveur 1", country: "FR", category: "OFFICIAL", summary: "Le serveur principal", playerCount: 47, maxPlayers: 128, allowOptionalMods: true }),
+  server({ id: "eu2", name: "Serveur 2", category: "OFFICIAL", summary: "Convois tranquilles toute la journée", playerCount: 21, maxPlayers: 128, traffic: false }),
+  server({ id: "pm", name: "Promods Lovers", country: "DE", nameColors: "ff3b30,ff5a2c,ff7a1f,ff9a14,ffba0a,ffd60a,b8e00c,34c759,00c7be,0a84ff,5e5ce6,bf5af2,ff2d92,ff2d92", category: "PARTNER", promoted: true, patreon: true, summary: "Longs trajets sur ProMods", playerCount: 9, maxPlayers: 32 }),
   server({ id: "old", name: "Old Roads", outdated: true, gameVersion: "1.52.0.1", minimumVersion: "1.60.0.0", playerCount: 2, maxPlayers: 16 }),
-  server({ id: "night", name: "Night Drivers", online: false, playerCount: null, maxPlayers: 24, map: "Base map" }),
+  server({ id: "night", name: "Night Drivers", online: false, playerCount: null, maxPlayers: 24, map: "Carte de base" }),
 ];
 
 const me: Me = {
   user: { name: "Trix", gameName: "Trix", provider: "steam", avatar: null, signedIn: true },
-  config: { phase: "public_beta", betaUrl: "/beta", siteUrl: "https://example.org", discordUrl: "https://example.org/chat", defaultServerId: "eu1", defaultServerName: "Server One" },
+  config: { phase: "public_beta", betaUrl: "/beta", siteUrl: "https://example.org", discordUrl: "https://example.org/chat", defaultServerId: "eu1", defaultServerName: "Serveur 1" },
 };
 
 const news: News[] = [
-  { id: "1", title: "Release 0.24: new map pack and a faster launcher", tag: "Changelog", image: null, author: "Team", excerpt: "Convoys, jobs and the server browser got a lot of care in this release.", url: "https://example.org/news/1", date: "2026-11-08" },
-  { id: "2", title: "Join the public beta this weekend", tag: "Announcement", image: null, author: "Team", excerpt: "Invite your friends: the doors are open from Friday evening.", url: "https://example.org/news/2", date: "2026-11-05" },
-  { id: "3", title: "Server owners: new perks", tag: "Announcement", image: null, author: "Team", excerpt: "More slots, a promoted spot in the browser and a banner of your own.", url: "https://example.org/news/3", date: "2026-10-30" },
+  { id: "1", title: "Version 0.24 : nouvelles cartes et un launcher plus rapide", tag: "Nouveautés", image: null, author: "Équipe", excerpt: "Les convois, les livraisons et la liste des serveurs ont été bien améliorés.", url: "https://example.org/news/1", date: "2026-11-08" },
+  { id: "2", title: "Rejoins la bêta ouverte ce week-end", tag: "Annonce", image: null, author: "Équipe", excerpt: "Invite tes potes : c’est ouvert dès vendredi soir.", url: "https://example.org/news/2", date: "2026-11-05" },
+  { id: "3", title: "Admins de serveur : nouveaux avantages", tag: "Annonce", image: null, author: "Équipe", excerpt: "Plus de places, une place à la une dans la liste et ta propre bannière.", url: "https://example.org/news/3", date: "2026-10-30" },
 ];
 
 export function mockApi(path: string): unknown {
@@ -64,8 +64,8 @@ export function mockBridge(): Bridge {
           push({
             busy: true,
             careerChoice: { token: crypto.randomUUID(), preferredIndex: 0, careers: [
-              { name: "Long Haul", location: null },
-              { name: "Community Career", location: "Steam Cloud" },
+              { name: "Long trajet", location: null },
+              { name: "Carrière communauté", location: "Steam Cloud" },
             ] },
           });
         });

@@ -2,8 +2,8 @@
 const { app, dialog } = require('electron');
 // Dossier de données propre à l'édition open-source : ne mélange ni la session, ni les réglages, ni le verrou « une seule instance »
 // avec un autre launcher installé sur le même PC.
-app.setPath('userData', require('node:path').join(app.getPath('appData'), 'heavymp-launcher'));
-app.commandLine.appendSwitch('lang', 'en-US');
+app.setPath('userData', require('node:path').join(app.getPath('appData'), 'xdk-team-off-launcher'));
+app.commandLine.appendSwitch('lang', 'fr-FR');
 const fs = require('node:fs');
 const path = require('node:path');
 function log(message) {
@@ -15,7 +15,7 @@ function log(message) {
 }
 function fail(error) {
   log(`Failure: ${error.stack ?? error.message ?? String(error)}`);
-  dialog.showErrorBox('HeavyMP Launcher — Startup error', `The launcher could not start.\n${error.message ?? 'Unknown error'}\n\nDiagnostics: ${path.join(app.getPath('userData'), 'startup.log')}`);
+  dialog.showErrorBox('XDK TEAM OFF — Erreur au démarrage', `Le launcher n’a pas pu démarrer.\n${error.message ?? 'Erreur inconnue'}\n\nDiagnostic : ${path.join(app.getPath('userData'), 'startup.log')}`);
   app.exit(1);
 }
 process.on('uncaughtException', fail);

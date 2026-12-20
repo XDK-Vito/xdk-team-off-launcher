@@ -14,15 +14,15 @@ export function communityOrigin(address){
  if(!url||url.username||url.password||url.search||url.hash||
     !['/','/manager','/manager/'].includes(url.pathname)||
     (url.protocol!=='https:'&&(url.protocol!=='http:'||!loopback.has(url.hostname)))){
-  throw Error('Enter an HTTPS server address or a local HTTP address.');
+  throw Error('Entre une adresse de serveur en HTTPS, ou une adresse HTTP locale.');
  }
  return url.origin;
 }
 
 async function discoveryBody(response){
- if(!response.ok){await response.body?.cancel();throw Error('Server discovery returned HTTP '+response.status+'.');}
+ if(!response.ok){await response.body?.cancel();throw Error('Le serveur a répondu avec l’erreur HTTP '+response.status+'.');}
  if(!response.body||!/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')??'')){
-  await response.body?.cancel();throw Error('The address did not return a HeavyMP server description.');
+  await response.body?.cancel();throw Error('Cette adresse ne mène pas à un serveur HeavyMP.');
  }
  const reader=response.body.getReader();
  const decoder=new TextDecoder();
@@ -32,7 +32,7 @@ async function discoveryBody(response){
    const {done,value}=await reader.read();
    if(done)break;
    size+=value.byteLength;
-   if(size>bodyLimit)throw Error('Server description is too large.');
+   if(size>bodyLimit)throw Error('La fiche du serveur est trop grosse.');
    text+=decoder.decode(value,{stream:true});
   }
   return JSON.parse(text+decoder.decode());
@@ -62,7 +62,7 @@ export async function discoverCommunityServer(address,{fetch:fetcher=fetch}={}){
     !validMap||connection?.auth!=='guest'||connection.transport!=='websocket'||
     connection.path!==WEBSOCKET_PATH||!/^[A-Za-z0-9_-]{1,32}$/.test(connection.room??'')||
     Object.entries(paths).some(([key,value])=>server.endpoints?.[key]!==value)){
-  throw Error('Invalid or incompatible HeavyMP server description.');
+  throw Error('Fiche de serveur HeavyMP invalide ou pas compatible.');
  }
  const websocket=new URL(WEBSOCKET_PATH,origin);
  websocket.protocol=websocket.protocol==='https:'?'wss:':'ws:';

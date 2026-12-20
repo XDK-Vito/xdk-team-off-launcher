@@ -17,18 +17,18 @@ function OptionalMods({ details, server }: { details?: ServerPage; server: Srv }
   return (
     <section aria-labelledby="server-optional-title" className="border-border bg-background-muted rounded-xl border p-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="server-optional-title" className="text-foreground-intense text-lg font-semibold">Optional mods</h2>
+        <h2 id="server-optional-title" className="text-foreground-intense text-lg font-semibold">Mods optionnels</h2>
         <span className={cx("rounded-md px-2 py-1 text-xs font-semibold", online && enabled ? "bg-success/12 text-success" : "bg-white/8 text-foreground-muted")}>
-          {online ? (enabled ? "Yes" : "No") : "Unavailable offline"}
+          {online ? (enabled ? "Oui" : "Non") : "Indisponible hors ligne"}
         </span>
       </div>
       {online && enabled && (
         <>
-          <p className="text-foreground-muted mt-2 text-sm">Highest priority first. Approved mods load in these slots when enabled in your selected career and marked <code>mp_mod_optional</code>.</p>
+          <p className="text-foreground-muted mt-2 text-sm">Priorité la plus haute en premier. Les mods autorisés se chargent à ces places s’ils sont actifs dans ta carrière et marqués <code>mp_mod_optional</code>.</p>
           {!result ? (
-            <p role="status" className="text-foreground-subtle mt-4 text-sm">Checking the allowlist…</p>
+            <p role="status" className="text-foreground-subtle mt-4 text-sm">Vérification de la liste des mods autorisés…</p>
           ) : result.status === "unavailable" ? (
-            <p role="status" className="text-foreground-subtle mt-4 text-sm">The allowlist is unavailable.</p>
+            <p role="status" className="text-foreground-subtle mt-4 text-sm">La liste des mods autorisés est indisponible.</p>
           ) : result.status === "ready" && (result.mods.length ? (
             <ul className="border-border mt-4 divide-y divide-white/8 border-t">
               {result.mods.map((mod) => (
@@ -38,16 +38,16 @@ function OptionalMods({ details, server }: { details?: ServerPage; server: Srv }
                     <span className="text-foreground-subtle block text-xs break-all">{mod.source === "workshop" ? "Steam Workshop · " + mod.match : mod.match}</span>
                   </span>
                   {mod.downloadUrl && (
-                    <button type="button" aria-label={(mod.source === "workshop" ? "Subscribe on Steam to " : "Get ") + mod.name}
+                    <button type="button" aria-label={(mod.source === "workshop" ? "S’abonner sur Steam à " : "Obtenir ") + mod.name}
                       onClick={() => void call("openExternal", mod.downloadUrl)}
                       className="text-primary inline-flex items-center gap-1.5 text-xs font-semibold hover:underline">
-                      {mod.source === "workshop" ? "Subscribe on Steam" : "Get mod"} <ExternalLink className="size-3" aria-hidden />
+                      {mod.source === "workshop" ? "S’abonner sur Steam" : "Obtenir le mod"} <ExternalLink className="size-3" aria-hidden />
                     </button>
                   )}
                 </li>
               ))}
             </ul>
-          ) : <p className="text-foreground-muted mt-4 text-sm">The server has no optional mods on its allowlist.</p>)}
+          ) : <p className="text-foreground-muted mt-4 text-sm">Le serveur n’a aucun mod optionnel autorisé.</p>)}
         </>
       )}
     </section>
@@ -76,7 +76,7 @@ export function ServerDetailsView({ id }: { id: string }) {
   const banner = formatted?.banner || server?.banner;
   const online = details?.online ?? server?.online;
   const social = [
-    { name: "Website", url: content?.websiteUrl, icon: Globe },
+    { name: "Site web", url: content?.websiteUrl, icon: Globe },
     { name: "Discord", url: content?.discordUrl, icon: MessageCircle },
     { name: "WhatsApp", url: content?.whatsappUrl, icon: MessageCircle },
   ];
@@ -86,10 +86,10 @@ export function ServerDetailsView({ id }: { id: string }) {
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-6xl px-7 py-5">
           <Link href="/" className="text-foreground-muted hover:text-foreground-intense mb-4 inline-flex items-center gap-2 text-sm font-medium">
-            <ArrowLeft className="size-4" aria-hidden /> All servers
+            <ArrowLeft className="size-4" aria-hidden /> Tous les serveurs
           </Link>
           {!server ? (
-            <p role="status" className="text-foreground-muted text-sm">{browser.length ? "This server is no longer on your list." : "Checking your server list…"}</p>
+            <p role="status" className="text-foreground-muted text-sm">{browser.length ? "Ce serveur n’est plus dans ta liste." : "Vérification de ta liste de serveurs…"}</p>
           ) : (
             <>
               <header className="border-border bg-background-muted relative isolate overflow-hidden rounded-2xl border">
@@ -103,14 +103,14 @@ export function ServerDetailsView({ id }: { id: string }) {
                   <ServerAvatar server={server} className="size-20" />
                   <div className="min-w-0 flex-1">
                     <div className={cx("mb-1 flex items-center gap-2 text-sm font-medium", online ? "text-success" : "text-foreground-muted")}>
-                      <StatusDot tone={online ? "ok" : "idle"} /> {online ? "Online" : "Offline"}
+                      <StatusDot tone={online ? "ok" : "idle"} /> {online ? "En ligne" : "Hors ligne"}
                     </div>
                     <h1 className="text-foreground-intense text-4xl leading-tight font-bold break-words"><ServerName name={server.name} colors={server.nameColors} /></h1>
                     {formatted?.headline && formatted.headline !== server.name && <p className="text-foreground-muted mt-1 text-base">{formatted.headline}</p>}
                     <div className="text-foreground-muted mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                       <span>{versionOf(server)}</span>
                       {server.map && <span className="inline-flex items-center gap-1.5"><MapPin className="size-4" aria-hidden />{server.map}</span>}
-                      {online && <span className="inline-flex items-center gap-1.5"><Users className="size-4" aria-hidden />{count(server)} players</span>}
+                      {online && <span className="inline-flex items-center gap-1.5"><Users className="size-4" aria-hidden />{count(server)} joueurs</span>}
                     </div>
                   </div>
                   {selectedId === id ? <PlayControls className="!w-48" /> : <SelectButton s={server} />}
@@ -130,16 +130,16 @@ export function ServerDetailsView({ id }: { id: string }) {
               </div>
               {failed && (
                 <div className="text-foreground-muted mt-4 flex items-center gap-3 text-sm" role="status">
-                  Some server details could not be loaded.
-                  <button type="button" className="text-primary font-medium hover:underline" onClick={() => { setFailed(false); setAttempt((value) => value + 1); }}>Try again</button>
+                  Certaines infos du serveur n’ont pas pu être chargées.
+                  <button type="button" className="text-primary font-medium hover:underline" onClick={() => { setFailed(false); setAttempt((value) => value + 1); }}>Réessayer</button>
                 </div>
               )}
               <div className={cx("mt-4 grid items-start gap-4", (formatted?.description || formatted?.srcDoc) && "md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]")}>
                 {(formatted?.description || formatted?.srcDoc) && (
                   <section className="border-border bg-background-muted min-w-0 rounded-xl border p-5">
-                    <h2 className="text-foreground-intense text-lg font-semibold">About this server</h2>
+                    <h2 className="text-foreground-intense text-lg font-semibold">À propos de ce serveur</h2>
                     {formatted.description && <p className="text-foreground-muted mt-2 text-sm leading-relaxed break-words whitespace-pre-line">{formatted.description}</p>}
-                    {formatted.srcDoc && <iframe title="Server description" sandbox="allow-popups allow-popups-to-escape-sandbox"
+                    {formatted.srcDoc && <iframe title="Description du serveur" sandbox="allow-popups allow-popups-to-escape-sandbox"
                       referrerPolicy="no-referrer" srcDoc={formatted.srcDoc} className="border-border mt-4 h-[25rem] w-full rounded-lg border" />}
                   </section>
                 )}

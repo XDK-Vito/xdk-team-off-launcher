@@ -3,7 +3,8 @@
 
 import { fileURLToPath } from 'node:url';
 
-export const PROTOCOL = 'heavymp';
+// Édition XDK TEAM OFF : schéma à part, pour ne pas prendre les liens du launcher HeavyMP officiel s'il est aussi installé.
+export const PROTOCOL = 'xdkteam';
 
 const isLoopback = host => host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
 export { isLoopback };
@@ -45,15 +46,15 @@ export function createTrust({ rendererFileUrl, devUrl }) {
 // adresse IPv4 suivie d'un port (ex. « connect ECONNREFUSED 1.2.3.4:443 »). Les numéros de version ne sont pas touchés.
 export function scrubAddress(text, host) {
   if (typeof text !== 'string' || !text) return '';
-  let out = text.replace(/\b(?:wss?|https?):\/\/\S+/gi, 'the server');
+  let out = text.replace(/\b(?:wss?|https?):\/\/\S+/gi, 'le serveur');
   if (host) {
     const needle = host.toLowerCase(); let from = 0, result = '';
     for (;;) {
       const index = out.toLowerCase().indexOf(needle, from);
       if (index === -1) break;
-      result += out.slice(from, index) + 'the server'; from = index + needle.length;
+      result += out.slice(from, index) + 'le serveur'; from = index + needle.length;
     }
     out = result + out.slice(from);
   }
-  return out.replace(/\b\d{1,3}(?:\.\d{1,3}){3}:\d{2,5}\b/g, 'the server').replace(/the server:\d{1,5}/g, 'the server');
+  return out.replace(/\b\d{1,3}(?:\.\d{1,3}){3}:\d{2,5}\b/g, 'le serveur').replace(/le serveur:\d{1,5}/g, 'le serveur');
 }

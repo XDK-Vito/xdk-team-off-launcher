@@ -7,7 +7,7 @@ const mapLoaded=/^\d{2,}:\d\d:\d\d\.\d+ : Map loaded\s*$/;
 const chunkSize=128*1024;
 
 export function watchMapSession({log,token,expected,profile,onState,interval=350}) {
- if(!/^[a-f0-9]{32}$/.test(token))throw Error('Invalid ETS2 map session.');
+ if(!/^[a-f0-9]{32}$/.test(token))throw Error('Session de carte ETS2 invalide.');
  const mountMarker=new RegExp(String.raw`^\d{2,}:\d\d:\d\d\.\d+ : \[HeavyMP content\] Direct content ready; personal mods and Workshop disabled\. Revision [a-f0-9]{64}\. Session ${token}\.\s*$`);
  let fileId=null,offset=0,tail='',mounted=false,loading=null,loaded=null,activeProfile=null,timer,stopped=false,previous='';
  let decoder=new StringDecoder('utf8');

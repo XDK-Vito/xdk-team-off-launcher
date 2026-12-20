@@ -12,7 +12,7 @@ const unsignedCityHashes = {
   manifest: 0xb97fff7ce7377c95n,
 };
 const openZip = promisify(yauzl.open);
-const invalid = () => Error('The mod archive could not be verified.');
+const invalid = () => Error('Le fichier du mod n’a pas pu être vérifié.');
 
 export function modEntryPath(name) {
   if (!name || name.length > 1024 || name.startsWith('/') ||
@@ -21,7 +21,7 @@ export function modEntryPath(name) {
     throw invalid();
   }
   const lower = name.toLowerCase();
-  if (lower === 'map' || lower.startsWith('map/')) throw Error('Map mods cannot be optional.');
+  if (lower === 'map' || lower.startsWith('map/')) throw Error('Les mods de carte ne peuvent pas être optionnels.');
   return lower;
 }
 
@@ -68,7 +68,7 @@ async function hashFsMetadata(file, size, expectManifest) {
     if (locations.has(key)) throw invalid();
     locations.set(key, offset);
   }
-  if (locations.has(unsignedCityHashes.map)) throw Error('Map mods cannot be optional.');
+  if (locations.has(unsignedCityHashes.map)) throw Error('Les mods de carte ne peuvent pas être optionnels.');
   async function readEntry(key, directory) {
     const offset = locations.get(key);
     if (offset === undefined) throw invalid();
@@ -117,7 +117,7 @@ async function hashFsMetadata(file, size, expectManifest) {
     if (start !== listing.length) throw invalid();
   }
   if(!expectManifest)return null;
-  if(!locations.has(unsignedCityHashes.manifest))throw Error('The mod has no manifest.sii.');
+  if(!locations.has(unsignedCityHashes.manifest))throw Error('Le mod n’a pas de manifest.sii.');
   return readEntry(unsignedCityHashes.manifest,false);
 }
 
@@ -152,7 +152,7 @@ async function zipMetadata(path, expectManifest) {
       });
       zip.readEntry();
     });
-    if (expectManifest && !manifest) throw Error('The mod has no manifest.sii.');
+    if (expectManifest && !manifest) throw Error('Le mod n’a pas de manifest.sii.');
     return manifest;
   } finally {
     zip.close();

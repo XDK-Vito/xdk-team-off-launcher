@@ -10,7 +10,7 @@ import {decodeProfile, profileFromGameLog, profileMods} from './profile-mods.mjs
 
 const MAX_OPTIONAL_ARCHIVE_GIB = 10;
 const MAX_OPTIONAL_ARCHIVE_BYTES = MAX_OPTIONAL_ARCHIVE_GIB * 1024 ** 3;
-const archiveSelectionError = `Choose a regular .scs or .zip mod file up to ${MAX_OPTIONAL_ARCHIVE_GIB} GiB.`;
+const archiveSelectionError = `Choisis un vrai fichier de mod .scs ou .zip de ${MAX_OPTIONAL_ARCHIVE_GIB} Go maximum.`;
 const archiveName = /\.(?:scs|zip)$/i;
 const decode = bytes => new TextDecoder('utf8', {fatal: true}).decode(bytes);
 const missing = error => {
@@ -20,7 +20,7 @@ const missing = error => {
 
 async function metadataFile(path) {
   const stat = await lstat(path);
-  if (!stat.isFile() || stat.size > MAX_MOD_METADATA) throw Error('Invalid ETS2 mod metadata file.');
+  if (!stat.isFile() || stat.size > MAX_MOD_METADATA) throw Error('Fichier d’infos du mod ETS2 invalide.');
   return readFile(path);
 }
 
@@ -67,7 +67,7 @@ export function workshopPackageName(bytes, gameVersion) {
   const choice = compatible[0];
   if (compatible.length !== 1 || choice.informational || choice.names.length !== 1 ||
       !/^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,119}$/u.test(choice.names[0]) || /[ .]$/.test(choice.names[0])) {
-    throw Error('This Workshop mod has no unambiguous package for the installed game version.');
+    throw Error('Ce mod du Workshop n’a pas de paquet clair pour ta version du jeu.');
   }
   return choice.names[0];
 }
@@ -76,19 +76,19 @@ async function requireOptional(bytes, gameVersion, gameRoot) {
   const [manifest, extra] = siiUnits(bytes, 'mod_package');
   const flag = manifest?.get('mp_mod_optional');
   if (!flag || extra || flag.length !== 1 || flag[0].value !== 'true' || flag[0].quoted) {
-    throw Error('The manifest must set mp_mod_optional: true.');
+    throw Error('Le manifest doit contenir mp_mod_optional: true.');
   }
   if ([...values(manifest, 'category[]'), ...values(manifest, 'category')].some(category => category.toLowerCase() === 'map')) {
-    throw Error('Map mods cannot be optional.');
+    throw Error('Les mods de carte ne peuvent pas être optionnels.');
   }
   const versions = values(manifest, 'compatible_versions[]');
   if (versions.length && !versions.some(version => matchingVersion(version, gameVersion))) {
-    throw Error('The mod is marked incompatible with this game version.');
+    throw Error('Le mod est marqué incompatible avec cette version du jeu.');
   }
   for (const dlc of values(manifest, 'dlc_dependencies[]')) {
     if (!/^dlc_[a-z0-9_]{1,80}$/.test(dlc) ||
         !(await lstat(join(gameRoot, dlc + '.scs')).catch(missing))?.isFile()) {
-      throw Error('The mod needs an ETS2 DLC that is missing from this installation.');
+      throw Error('Le mod demande un DLC d’ETS2 que tu n’as pas.');
     }
   }
 }
@@ -101,16 +101,16 @@ async function directoryArchive(source, target) {
     for (const item of await readdir(folder, {withFileTypes: true})) {
       const name = prefix + item.name;
       const key = modEntryPath(name);
-      if (entries.has(key) || entries.size >= 100_000) throw Error('Invalid mod directory.');
+      if (entries.has(key) || entries.size >= 100_000) throw Error('Dossier du mod invalide.');
       entries.add(key);
       const file = join(folder, item.name);
       const stat = await lstat(file);
       if (stat.isDirectory()) await add(file, name + '/');
       else if (stat.isFile()) {
         bytes += stat.size;
-        if (bytes > MAX_OPTIONAL_ARCHIVE_BYTES) throw Error(`The mod is larger than ${MAX_OPTIONAL_ARCHIVE_GIB} GiB.`);
+        if (bytes > MAX_OPTIONAL_ARCHIVE_BYTES) throw Error(`Le mod dépasse ${MAX_OPTIONAL_ARCHIVE_GIB} Go.`);
         zip.addFile(file, name, {compress: false});
-      } else throw Error('The mod contains a link or a special file.');
+      } else throw Error('Le mod contient un lien ou un fichier spécial.');
     }
   }
   const output = pipeline(zip.outputStream, createWriteStream(target, {flags: 'wx'}));
@@ -139,7 +139,7 @@ async function contentPackage(selected, gameVersion) {
     const path = join(selected, name + extension);
     if (await lstat(path).catch(missing)) choices.push(path);
   }
-  if (choices.length !== 1) throw Error('The selected Workshop version is missing or ambiguous.');
+  if (choices.length !== 1) throw Error('La version Workshop choisie manque ou n’est pas claire.');
   return choices[0];
 }
 
@@ -151,14 +151,14 @@ async function modParts(source, gameRoot) {
     const match = /^(base|dlc_[a-z0-9_]+)(?:\.(?:zip|scs))?$/i.exec(entry.name);
     if (!match || (!entry.isDirectory() && !archiveName.test(entry.name))) continue;
     const name = match[1].toLowerCase();
-    if (names.has(name) || entry.isSymbolicLink()) throw Error('The mod has invalid or duplicate package parts.');
+    if (names.has(name) || entry.isSymbolicLink()) throw Error('Le mod a des parties invalides ou en double.');
     names.add(name);
     if (name === 'base' || (await lstat(join(gameRoot, name + '.scs')).catch(missing))?.isFile()) {
       parts.push({name, path: join(source, entry.name)});
     }
   }
   if (!names.size) return null;
-  if (!names.has('base') || !parts.some(part => part.name === 'base')) throw Error('The mod is missing its base package.');
+  if (!names.has('base') || !parts.some(part => part.name === 'base')) throw Error('Il manque le paquet de base du mod.');
   return parts.sort((a, b) => a.name.localeCompare(b.name)).map(part => part.path);
 }
 
@@ -172,8 +172,8 @@ async function storePackage(source, temp, objects, {expectManifest, gameRoot, ga
     await copyFile(source, temp, constants.COPYFILE_EXCL);
   }
   const {size} = await lstat(temp);
-  if (size < 22) throw Error('Invalid mod archive size.');
-  if (size > MAX_OPTIONAL_ARCHIVE_BYTES) throw Error(`The packaged mod is larger than ${MAX_OPTIONAL_ARCHIVE_GIB} GiB.`);
+  if (size < 22) throw Error('Taille du fichier du mod invalide.');
+  if (size > MAX_OPTIONAL_ARCHIVE_BYTES) throw Error(`Le mod emballé dépasse ${MAX_OPTIONAL_ARCHIVE_GIB} Go.`);
   const manifest = await optionalArchiveMetadata(temp, {expectManifest});
   if (manifest) await requireOptional(manifest, gameVersion, gameRoot);
   const hash = createHash('sha256');
@@ -192,7 +192,7 @@ const fileStamp=stat=>[stat.dev,stat.ino,stat.size,stat.mtimeNs,stat.ctimeNs].jo
 async function optionalCacheRecord(content,source){
   const index=join(content,'optional-index');
   await mkdir(index,{recursive:true});
-  if(!(await lstat(index)).isDirectory())throw Error('Invalid optional mod cache directory.');
+  if(!(await lstat(index)).isDirectory())throw Error('Dossier de cache des mods optionnels invalide.');
   return join(index,createHash('sha256').update(resolve(source)).digest('hex')+'.json');
 }
 
@@ -214,7 +214,7 @@ export async function stageOptionalMod(selected, {directory, gameRoot, gameVersi
   const objects = join(content, 'objects');
   for (const folder of [content, objects]) {
     await mkdir(folder, {recursive: true});
-    if (!(await lstat(folder)).isDirectory()) throw Error('Invalid content directory.');
+    if (!(await lstat(folder)).isDirectory()) throw Error('Dossier de contenu invalide.');
   }
   const source = await contentPackage(selected, gameVersion);
   const original=await lstat(source,{bigint:true});
@@ -246,7 +246,7 @@ export async function stageOptionalMod(selected, {directory, gameRoot, gameVersi
     }
     if(record){
       const stamp=fileStamp(original);
-      if(fileStamp(await lstat(source,{bigint:true}))!==stamp)throw Error('The optional mod changed while it was being checked. Try again.');
+      if(fileStamp(await lstat(source,{bigint:true}))!==stamp)throw Error('Le mod optionnel a changé pendant la vérification. Réessaie.');
       const sha256=files[0].sha256,objectStamp=fileStamp(await lstat(join(objects,sha256+'.scs'),{bigint:true}));
       const temp=record+'.'+randomUUID()+'.tmp';
       try{
@@ -300,7 +300,7 @@ export async function optionalProfiles(home) {
         const path = join(root, entry.name, 'profile.sii');
         const info = await lstat(path).catch(missing);
         if (info?.isFile() && info.size <= 4 * 1024 ** 2) {
-          const name=Buffer.from(id,'hex').toString('utf8').replace(/[\u0000-\u001f\u007f]/g,'').trim() || 'Unnamed career';
+          const name=Buffer.from(id,'hex').toString('utf8').replace(/[\u0000-\u001f\u007f]/g,'').trim() || 'Carrière sans nom';
           profiles.push({area,id,path,name,key:area+':'+id});
         }
       }
@@ -372,16 +372,16 @@ export async function resolveOptionalMods({slots,inventory,game,directory,gameHo
     if(!exact&&!stem)continue;
     try{
       const path=await find(slot.source,slot.match);
-      if(!path)throw Error('Mod is not installed.');
+      if(!path)throw Error('Le mod n’est pas installé.');
       if(!exact&&(await find(stem.source,stem.match,true))!==path){
-        throw Error('The profile does not identify this mod file unambiguously.');
+        throw Error('Le profil ne désigne pas clairement ce fichier de mod.');
       }
       if(stagedPaths.has(path))continue;
       stagedPaths.add(path);
-      if(!remaining)throw Error('The session archive limit was reached.');
-      progress('Checking optional mod '+slot.name+'…');
+      if(!remaining)throw Error('Limite de fichiers de la session atteinte.');
+      progress('Vérification du mod optionnel '+slot.name+'…');
       const mod=await stageOptionalMod(path,{directory,gameRoot:game.root,gameVersion:game.requiredVersion});
-      if(mod.files.length>remaining)throw Error('The session archive limit was reached.');
+      if(mod.files.length>remaining)throw Error('Limite de fichiers de la session atteinte.');
       remaining-=mod.files.length;
       planned.push({after:slot.after,files:mod.files});
     }catch(error){

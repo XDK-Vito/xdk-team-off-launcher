@@ -5,7 +5,7 @@ export function createPhoneTransport({send,isConnected}){
  function message(m){if(!m||typeof m.id!=='string'||typeof m.text!=='string'||m.text.length>500)return;if(!state.messages.some(x=>x.id===m.id)){state.messages=[...state.messages,m].slice(-80);version++;}}
  function receive(m){
   if(m.type==='phone_state'){state=m.state?.available===true?m.state:{available:false,number:null,contacts:[],messages:[],recent:[],call:null,iceServers:[]};events=[];version++;return true;}
-  if(m.type==='phone_reply'){const p=pending.get(m.id);if(!p)return true;pending.delete(m.id);clearTimeout(p.timer);if(m.ok){if(m.result?.available){state=m.result;version++;}if(m.result?.message)message(m.result.message);p.resolve(m.result);}else p.reject(Error(m.error??'Phone unavailable.'));return true;}
+  if(m.type==='phone_reply'){const p=pending.get(m.id);if(!p)return true;pending.delete(m.id);clearTimeout(p.timer);if(m.ok){if(m.result?.available){state=m.result;version++;}if(m.result?.message)message(m.result.message);p.resolve(m.result);}else p.reject(Error(m.error??'Téléphone indisponible.'));return true;}
   if(m.type!=='phone_event')return false;const e=m.event;if(!e||typeof e.kind!=='string')return true;
   if(e.kind==='sms')message(e.message);
   if(e.kind==='call'){state.call=e.call;version++;}
@@ -15,11 +15,11 @@ export function createPhoneTransport({send,isConnected}){
  }
  function request(action,data={},id=randomUUID()){
   if(action==='quiet'){quiet=data.enabled===true;return Promise.resolve({quiet});}
-  if(!isConnected()||!state.available)return Promise.reject(Error('Phone unavailable. Connect to a supported server.'));
-  if(pending.has(id))return Promise.reject(Error('A request is already being sent.'));
-  if(pending.size>=24)return Promise.reject(Error('Phone busy.'));
-  return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(id);reject(Error('Server did not respond.'));},8000);timer.unref?.();pending.set(id,{resolve,reject,timer});if(!send({type:'phone_request',id,action,data})){clearTimeout(timer);pending.delete(id);reject(Error('Connection unavailable.'));}});
+  if(!isConnected()||!state.available)return Promise.reject(Error('Téléphone indisponible. Connecte-toi à un serveur compatible.'));
+  if(pending.has(id))return Promise.reject(Error('Une demande est déjà en cours d’envoi.'));
+  if(pending.size>=24)return Promise.reject(Error('Téléphone occupé.'));
+  return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(id);reject(Error('Le serveur n’a pas répondu.'));},8000);timer.unref?.();pending.set(id,{resolve,reject,timer});if(!send({type:'phone_request',id,action,data})){clearTimeout(timer);pending.delete(id);reject(Error('Connexion indisponible.'));}});
  }
- function disconnect(){for(const p of pending.values()){clearTimeout(p.timer);p.reject(Error('Connection lost.'));}pending.clear();state={available:false,number:null,contacts:[],messages:[],recent:[],call:null,iceServers:[]};events=[];version++;}
+ function disconnect(){for(const p of pending.values()){clearTimeout(p.timer);p.reject(Error('Connexion perdue.'));}pending.clear();state={available:false,number:null,contacts:[],messages:[],recent:[],call:null,iceServers:[]};events=[];version++;}
  return {receive,request,disconnect,snapshot:({after=-1,revision=-1}={})=>({...(revision===version?{unchanged:true}:state),version,events:events.filter(e=>e.sequence>after),quiet}),ring:()=>!quiet&&state.call?.incoming===true&&!state.call.accepted};
 }

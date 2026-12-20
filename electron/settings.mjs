@@ -8,9 +8,9 @@ import { isLoopback } from './config.mjs';
 export const MAX_EXTRA_SERVERS = 20;
 
 /** Serveurs proposés d'office : ajoutés une fois à la liste du joueur, qui peut les retirer (ils ne reviennent pas ensuite). */
+// Édition XDK TEAM OFF : seul le serveur de la communauté est proposé (les démos HeavyMP sont retirées).
 export const DEFAULT_SERVERS = [
-  { address: 'https://demo.heavymp.com', name: 'ETS2 Demo HeavyMP' },
-  { address: 'https://ats-demo.heavymp.com', name: 'ATS Demo HeavyMP' },
+  { address: 'https://ets2.winfordfa.fr', name: 'XDK TEAM OFF' },
 ];
 
 /** Ancien nom du serveur de démonstration, renommé pour le distinguer de la démo ATS. */
@@ -32,13 +32,13 @@ export function withDefaultServers(value) {
 /** Adresse d'un serveur de jeu ajouté à la main : https://hote[:port] (HTTP seulement en local). Le launcher lit son /health et son /players. */
 export function normalizeServerAddress(value) {
   let text = String(value ?? '').trim();
-  if (!text) throw new Error('Enter a server address.');
+  if (!text) throw new Error('Entre l’adresse d’un serveur.');
   if (!/^[a-z]+:\/\//i.test(text)) text = `https://${text}`;
   let url;
-  try { url = new URL(text); } catch { throw new Error('Invalid server address.'); }
+  try { url = new URL(text); } catch { throw new Error('Adresse de serveur invalide.'); }
   const local = isLoopback(url.hostname);
-  if (url.username || url.password) throw new Error('The server address must not contain credentials.');
-  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) throw new Error('The server address must use HTTPS (HTTP is limited to localhost).');
+  if (url.username || url.password) throw new Error('L’adresse du serveur ne doit pas contenir d’identifiants.');
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) throw new Error('L’adresse du serveur doit utiliser HTTPS (HTTP seulement en local).');
   return url.origin;
 }
 

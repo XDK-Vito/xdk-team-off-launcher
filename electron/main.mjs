@@ -65,14 +65,14 @@ function resetGameSession() {
 }
 // Compte (api/sync : bannissement, Steam, grade, permissions en jeu), mise à jour exigée par le site, ticket de la 1re connexion, dernière synchronisation.
 let account = null, updateRequired = null, firstTicket = null;
-let phase = 'Looking for ETS2…', error = '', lastStatus = null, preferences = {}, userDirectory, selecting = Promise.resolve();
+let phase = 'Recherche d’ETS2…', error = '', lastStatus = null, preferences = {}, userDirectory, selecting = Promise.resolve();
 // L'adresse du serveur ne doit jamais atteindre la page : l'état public n'expose que l'identifiant du serveur,
 // et les messages d'erreur sont nettoyés de toute adresse (nom d'hôte, IP) avant d'être transmis.
 const scrub = text => scrubAddress(text, config?.host);
 const publicConfig = () => ({ name: config?.name ?? null, room: config?.room ?? 'HeavyMP', mapModule:config?.mapModule??activeGame().defaultModule, serverId, ready: Boolean(config) });
 function checkSavedServer(id){
  const server=settings.extraServers.find(server=>directId(server.address)===id);
- if(!server)throw Error('This server is not in your list.');
+ if(!server)throw Error('Ce serveur n’est pas dans ta liste.');
  return server;
 }
 const careerPicker = createCareerPicker();
@@ -87,9 +87,9 @@ const state = () => ({ launcher: { version: launcherVersion, releasesUrl, autoUp
 function publish() { if (window && !window.isDestroyed()) window.webContents.send('launcher:status', state()); }
 // Paramètres fournis par le site pour le compte connecté (pseudo de jeu, adresse, salon) : rien n'est saisi par l'utilisateur.
 function validateConfig(value) {
-  if (!value || typeof value !== 'object' || !cleanName(value.name)) throw new Error('Invalid player name: check your account profile.');
-  if (typeof value.host !== 'string' || !/^(?=.{1,253}$)[a-z0-9:.\-]+$/i.test(value.host)) throw new Error('Server unavailable.');
-  if (!/^[A-Za-z0-9_-]{1,32}$/.test(value.room ?? 'HeavyMP')) throw new Error('Server unavailable.');
+  if (!value || typeof value !== 'object' || !cleanName(value.name)) throw new Error('Pseudo invalide : vérifie ton profil Steam.');
+  if (typeof value.host !== 'string' || !/^(?=.{1,253}$)[a-z0-9:.\-]+$/i.test(value.host)) throw new Error('Serveur indisponible.');
+  if (!/^[A-Za-z0-9_-]{1,32}$/.test(value.room ?? 'HeavyMP')) throw new Error('Serveur indisponible.');
   return { name: cleanName(value.name), host: value.host, port: port(value.port, 443), room: canonicalRoom(value.room),
     telemetryPort: 34061, monitorPort: 34062, vehiclePort: 34063, localWebsocket: value.localWebsocket === true };
 }
@@ -100,7 +100,7 @@ const contentFetch = {fetch:(url,options)=>net.fetch(url,options)};
 async function serverLaunchContent(policy) {
   const content=await discoverLaunchContent(config,contentFetch);
   if(policy.map && (content.map?.revision??null)!==policy.map.revision){
-    throw Error('The server changed its published files. Check server files again.');
+    throw Error('Le serveur a changé ses fichiers. Vérifie encore les fichiers du serveur.');
   }
   return content;
 }
@@ -108,7 +108,7 @@ function reportServerContent(progress, revision) {
   const previous=serverContent?.serverId===serverId&&serverContent.revision===revision?serverContent:null;
   const activity=[...(previous?.activity??[])];
   if(progress.file&&(previous?.stage!==progress.stage||previous?.file!==progress.file)){
-    const verb={checking:'Checking',downloading:'Downloading',verifying:'Verifying'}[progress.stage];
+    const verb={checking:'Vérification',downloading:'Téléchargement',verifying:'Contrôle'}[progress.stage];
     if(verb)activity.push(verb+' '+progress.file);
   }
   serverContent={serverId,revision,...progress,activity:activity.slice(-3)};
@@ -116,7 +116,7 @@ function reportServerContent(progress, revision) {
 }
 async function checkServerFiles(map, download) {
   const revision=map?.revision??null;
-  if(map&&!game)throw Error('Choose the ETS2 folder before checking server files.');
+  if(map&&!game)throw Error('Choisis le dossier d’ETS2 avant de vérifier les fichiers du serveur.');
   return stageServerContent(map,{
     directory:await cacheBase(userDirectory),serverId,gameRoot:game?.root,...contentFetch,download,
     onContentProgress:progress=>reportServerContent(progress,revision)
@@ -126,12 +126,12 @@ async function checkServerFiles(map, download) {
 // Il n'y a ni ticket ni API : le serveur type accepte les invités (connection.auth === "guest").
 async function fetchConnection(id) {
   const identity = identityStore.identity();
-  if (!identity) throw Object.assign(new Error('Sign in with Steam first.'), { code: 'signin_required' });
+  if (!identity) throw Object.assign(new Error('Connecte-toi d’abord avec Steam.'), { code: 'signin_required' });
   const entry = settings.extraServers.find(item => directId(item.address) === id);
-  if (!entry) throw new Error('This server is not in your list.');
+  if (!entry) throw new Error('Ce serveur n’est pas dans ta liste.');
   const server = await discover(entry.address);
-  if (!server.online) throw new Error(`This server is ${server.status}.`);
-  if (!GAMES[server.game]?.available) throw new Error(`This server runs ${GAMES[server.game]?.name ?? 'another game'}, which this launcher does not support yet.`);
+  if (!server.online) throw new Error(`Ce serveur n’est pas disponible (${server.status}).`);
+  if (!GAMES[server.game]?.available) throw new Error(`Ce serveur utilise ${GAMES[server.game]?.name ?? 'un autre jeu'}, pas encore pris en charge par ce launcher.`);
   return { config: { ...validateConfig({ name: identity.name, ...connectionAddress(server.origin), room: server.room }), game: server.game }, address: entry.address };
 }
 
@@ -151,7 +151,7 @@ function useServer(id, interactive = true) {
     const retrySameServer=id===serverId&&Boolean(client);
     // En parallèle : ETS2 est-il fermé ? (PowerShell) et ticket + paramètres du site : la connexion au serveur ne perd pas de temps.
     const [inventory, fetched] = await Promise.all([windowsInventory(), fetchConnection(id, interactive)]);
-    if(inventory.running)throw Error('Close ETS2 before switching servers.');
+    if(inventory.running)throw Error('Ferme ETS2 avant de changer de serveur.');
     const next = fetched.config;
     setActiveGame(next.game);
     next.ets2Home = join(inventory.documents, activeGame().documents);
@@ -161,7 +161,7 @@ function useServer(id, interactive = true) {
     if (client) { const previous=client;client=null;lastStatus=null;await previous.close(); }
     config = next; serverId = id; serverAddress = fetched.address;
     if ((game?.gameId ?? 'ets2') !== activeGame().id) { game = null; await detect(); } else await refreshRequirements();
-    phase = game ? (game.compatible ? gameLabel() + ' detected · ready to launch' : incompatiblePhase()) : gameLabel() + ' not found · choose its folder';
+    phase = game ? (game.compatible ? gameLabel() + ' trouvé · prêt à lancer' : incompatiblePhase()) : gameLabel() + ' introuvable · choisis son dossier';
     publish();
     await connect(retrySameServer);
   };
@@ -176,7 +176,7 @@ const NETWORK_FILES = [[() => bundledRoot, 'runtime/node.exe'], [() => payloadRo
 async function checkNetworkFiles() {
   for (const [base, file] of NETWORK_FILES) {
     try { await access(join(base(), ...file.split('/'))); }
-    catch { throw new Error(`The network service cannot start: missing file (${file}). Reinstall the launcher.`); }
+    catch { throw new Error(`Le service réseau ne peut pas démarrer : fichier manquant (${file}). Réinstalle le launcher.`); }
   }
 }
 async function connect(retryPreviousAdmission=false) {
@@ -221,16 +221,16 @@ async function refreshRequirements() {
   if (game) game = { ...game, requiredVersion: required.version, ...versionCompatibility(game.version, required.version, nativeVersionOf(activeGame().id)) };
   return required.version;
 }
-const incompatiblePhase = () => game?.siteCompatible&&game?.nativeCompatible===false ? 'A launcher update is required for this ' + gameLabel() + ' version' : required.version ? 'Incompatible ' + gameLabel() + ' version' : 'Required ' + gameLabel() + ' version unavailable · check your connection';
+const incompatiblePhase = () => game?.siteCompatible&&game?.nativeCompatible===false ? 'Mise à jour du launcher requise pour cette version d’' + gameLabel() : required.version ? 'Version d’' + gameLabel() + ' incompatible' : 'Version d’' + gameLabel() + ' demandée inconnue · vérifie ta connexion';
 async function detect() {
-  phase = 'Searching Steam libraries…'; publish();
+  phase = 'Recherche dans les bibliothèques Steam…'; publish();
   await refreshRequirements();
   const games = await detectGames(preferences[rootPreference()], undefined, required.version, activeGame().id);
   game = games.find(item => item.compatible) ?? games[0] ?? null;
   if (game) game = { ...game, requiredVersion: required.version, ...versionCompatibility(game.version, required.version, nativeVersionOf(activeGame().id)) };
   await scanInstalls();
   running = (await windowsInventory()).running;
-  phase = game ? (game.compatible ? gameLabel() + ' detected · ready to launch' : incompatiblePhase()) : gameLabel() + ' not found · choose its folder';
+  phase = game ? (game.compatible ? gameLabel() + ' trouvé · prêt à lancer' : incompatiblePhase()) : gameLabel() + ' introuvable · choisis son dossier';
   publish(); return state();
 }
 // Un lien qui sort du périmètre autorisé s'ouvre dans le navigateur par défaut, jamais dans l'application.
@@ -252,19 +252,19 @@ function trusted(event) {
   return event.sender === window?.webContents && event.senderFrame === window.webContents.mainFrame && trust.trustedFrame(event.senderFrame.url);
 }
 async function action(event, callback) {
-  if (!trusted(event)) throw new Error('Action not allowed.');
+  if (!trusted(event)) throw new Error('Action non autorisée.');
   // Mise à jour obligatoire : TOUTE action est bloquée tant qu'elle n'est pas installée.
   const mustUpdate = updateBlock(updateRequired, describeRefusal);
   if (mustUpdate) return { ok: false, error: scrub(mustUpdate) };
-  if (busy) return { ok: false, error: 'Another action is already in progress.' };
+  if (busy) return { ok: false, error: 'Une autre action est déjà en cours.' };
   busy = true; error = ''; publish();
   let result;
   try { result = await callback(); }
   catch (exception) { if(exception.code==='session_expired')return {ok:false,error:exception.message};
     error = exception.code === 'EADDRINUSE'
-    ? 'Another multiplayer client is already using the local ports. Close the old client or the demo and try again.'
+    ? 'Un autre client multijoueur utilise déjà les ports locaux. Ferme l’ancien client ou la démo, puis réessaie.'
     : exception.code === 'EACCES' || exception.code === 'EPERM'
-      ? 'Access to the game folder was denied. Check this folder’s permissions and try again.' : exception.message; return { ok: false, error: scrub(error) }; }
+      ? 'Accès au dossier du jeu refusé. Vérifie les droits de ce dossier, puis réessaie.' : exception.message; return { ok: false, error: scrub(error) }; }
   finally { await restoreStoppedProfiles().catch(e=>{error=error?error+' · '+e.message:e.message;});busy=false;publish(); }
   return { ok: true, ...result, state: state() };
 }
@@ -293,7 +293,7 @@ else {
   // Fenêtre sans cadre : la barre de titre et les boutons réduire/agrandir/fermer sont dessinés par l'interface.
   // Outils de développement désactivés dans la version packagée.
   window = new BrowserWindow({ width: 1180, height: 780, minWidth: 940, minHeight: 700, frame: false,
-    title: 'HeavyMP Launcher', backgroundColor: '#090a0f', show: false,
+    title: 'XDK TEAM OFF', backgroundColor: '#090a0f', show: false,
     webPreferences: { preload: join(sourceDirectory, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: !app.isPackaged } });
   secureWindow(window, trust.allowNavigation, true);
   window.on('closed', () => careerPicker.cancel());
@@ -320,28 +320,28 @@ else {
     if (route && !window.isDestroyed()) { showWindow(); window.webContents.send('launcher:navigate', route); }
   };
   ipcMain.handle('launcher:update', async (event,command) => {
-    if (!trusted(event)) throw new Error('Action not allowed.');
-    if (!updater||!['check','download','install'].includes(command)) return {ok:false,error:'Open Releases to update this build.'};
-    if(command==='install'&&(running||busy))return {ok:false,error:'Close ETS2 and wait for launcher tasks to finish before installing.'};
+    if (!trusted(event)) throw new Error('Action non autorisée.');
+    if (!updater||!['check','download','install'].includes(command)) return {ok:false,error:'Ouvre la page des versions pour mettre à jour.'};
+    if(command==='install'&&(running||busy))return {ok:false,error:'Ferme ETS2 et attends la fin des tâches du launcher avant d’installer.'};
     await updater.command(command);
     const update=updater.status();
     return update.status==='error'?{ok:false,error:update.error}:{ok:true};
   });
   ipcMain.handle('launcher:autoUpdate', (event,category,enabled) => action(event,async()=>{
-    if(!['autoLauncherUpdates','autoServerUpdates'].includes(category)||typeof enabled!=='boolean')throw Error('Invalid update preference.');
-    if(category==='autoLauncherUpdates'&&!updater)throw Error('Automatic launcher updates require the Windows installer.');
+    if(!['autoLauncherUpdates','autoServerUpdates'].includes(category)||typeof enabled!=='boolean')throw Error('Réglage de mise à jour invalide.');
+    if(category==='autoLauncherUpdates'&&!updater)throw Error('Les mises à jour auto demandent l’installateur Windows.');
     preferences={...preferences,[category]:enabled};
     await savePreferences();
   }));
   // Connexion Steam du launcher : navigateur par défaut → retour local → confirmation par Steam → nom et avatar du profil public.
   ipcMain.handle('launcher:signIn', async event => {
-    if (!trusted(event)) throw new Error('Action not allowed.');
-    if (loginTask) return { ok: false, error: 'A sign-in is already in progress.' };
+    if (!trusted(event)) throw new Error('Action non autorisée.');
+    if (loginTask) return { ok: false, error: 'Une connexion est déjà en cours.' };
     try {
       loginTask = startSteamLogin({ openExternal: url => shell.openExternal(url) });
       const { params } = await loginTask.promise;
       const checked = await verifySteamAssertion(params, { fetch: (url, options) => net.fetch(url, options) });
-      if (!checked.ok) return { ok: false, error: checked.reason === 'steam_unreachable' ? 'Steam could not be reached. Try again.' : 'Steam did not confirm the sign-in. Try again.' };
+      if (!checked.ok) return { ok: false, error: checked.reason === 'steam_unreachable' ? 'Steam ne répond pas. Réessaie.' : 'Steam n’a pas confirmé la connexion. Réessaie.' };
       const profile = await fetchSteamProfile(checked.steamId, { fetch: (url, options) => net.fetch(url, options) });
       await identityStore.setIdentity({ steamId: checked.steamId, ...profile });
       account = localAccount(); publish();
@@ -351,22 +351,22 @@ else {
     } finally { loginTask = null; }
   });
   ipcMain.handle('launcher:cancelLogin', event => {
-    if (!trusted(event)) throw new Error('Action not allowed.');
+    if (!trusted(event)) throw new Error('Action non autorisée.');
     loginTask?.cancel(); return { ok: true };
   });
   ipcMain.handle('launcher:signOut', async event => {
-    if (!trusted(event)) throw new Error('Action not allowed.');
+    if (!trusted(event)) throw new Error('Action non autorisée.');
     loginTask?.cancel(); await identityStore.clear(); firstTicket = null; resetGameSession(); config = null; serverId = null; serverAddress = null; serverContent = null; await dropConnection();
     account = localAccount(); publish();
     return { ok: true };
   });
   ipcMain.handle('launcher:me', event => {
-    if (!trusted(event)) throw new Error('Action not allowed.');
+    if (!trusted(event)) throw new Error('Action non autorisée.');
     const identity = identityStore.identity();
     return { signedIn: Boolean(identity), name: identity?.name ?? null, avatar: identity?.avatar ?? null, servers: settings.extraServers.map(item => ({ id: directId(item.address), name: item.name })) };
   });
   ipcMain.handle('launcher:players', async (event, id) => {
-    if (!trusted(event)) throw new Error('Action not allowed.');
+    if (!trusted(event)) throw new Error('Action non autorisée.');
     const entry = settings.extraServers.find(item => directId(item.address) === id);
     if (!entry) return null;
     try {
@@ -377,24 +377,24 @@ else {
   });
   // Liens externes : toujours dans le navigateur par défaut, jamais dans l'application.
   ipcMain.handle('launcher:openExternal', (event, url) => {
-    if (!trusted(event)) throw new Error('Action not allowed.');
+    if (!trusted(event)) throw new Error('Action non autorisée.');
     if (typeof url !== 'string' || !trust.isExternal(url)) return { ok: false };
     shell.openExternal(new URL(url).href).catch(() => {}); return { ok: true };
   });
   ipcMain.handle('launcher:settings:get', event => {
-    if (!trusted(event)) throw new Error('Action not allowed.');
+    if (!trusted(event)) throw new Error('Action non autorisée.');
     return settings;
   });
   // Ajout d'un serveur : l'adresse doit répondre à l'API de découverte d'un serveur HeavyMP (sinon message clair, rien n'est enregistré).
   ipcMain.handle('launcher:settings:save', async (event, value) => {
-    if (!trusted(event)) throw new Error('Action not allowed.');
+    if (!trusted(event)) throw new Error('Action non autorisée.');
     if (!Array.isArray(value?.extraServers)) return settings;
     const known = new Set(settings.extraServers.map(item => item.address));
     const next = [];
     for (const item of value.extraServers) {
       const address = normalizeServerAddress(item?.address);
       if (!known.has(address)) {
-        try { await discover(address); } catch (failure) { throw new Error(/HeavyMP|HTTPS|description|discovery/i.test(failure.message) ? failure.message : 'This server cannot be reached.'); }
+        try { await discover(address); } catch (failure) { throw new Error(/HeavyMP|HTTPS?\b|fiche du serveur/i.test(failure.message) ? failure.message : 'Impossible de joindre ce serveur.'); }
       }
       next.push({ address, name: item?.name });
     }
@@ -402,7 +402,7 @@ else {
     return settings;
   });
   ipcMain.handle('launcher:directServers', async event => {
-    if (!trusted(event)) throw new Error('Action not allowed.');
+    if (!trusted(event)) throw new Error('Action non autorisée.');
     const rows=await probeServers(settings.extraServers,discover,server=>fetchCommunityLogo(server,contentFetch),contentFetch);
     const directory=await cacheBase(userDirectory).catch(()=>null);
     return Promise.all(rows.map(async row=>{
@@ -411,64 +411,64 @@ else {
     }));
   });
   ipcMain.handle('launcher:serverPage', async(event,id)=>{
-    if(!trusted(event))throw Error('Action not allowed.');
+    if(!trusted(event))throw Error('Action non autorisée.');
     const {address}=checkSavedServer(id);
     return loadServerPage(address,discover,contentFetch);
   });
   ipcMain.handle('launcher:cache:location',async event=>{
-    if(!trusted(event))throw Error('Action not allowed.');
+    if(!trusted(event))throw Error('Action non autorisée.');
     return cacheFolderLabel(userDirectory);
   });
   ipcMain.handle('launcher:cache:choose',event=>action(event,async()=>{
-    if((await windowsInventory()).running)throw Error('Close ETS2 before moving server files.');
-    const picked=await dialog.showOpenDialog(window,{title:'Choose a location for all server cache files',properties:['openDirectory']});
+    if((await windowsInventory()).running)throw Error('Ferme ETS2 avant de déplacer les fichiers des serveurs.');
+    const picked=await dialog.showOpenDialog(window,{title:'Choisis où ranger les fichiers des serveurs',properties:['openDirectory']});
     if(picked.canceled)return {};
     const target=join(picked.filePaths[0],'HeavyMP Server Cache');
-    const {response}=await dialog.showMessageBox(window,{type:'question',title:'Change server cache folder',message:'Use this folder for server files?',
-      detail:`The new cache folder will be ${target}. Available downloads will move to it. You can download missing files again.`,buttons:['Cancel','Use folder'],defaultId:0,cancelId:0});
+    const {response}=await dialog.showMessageBox(window,{type:'question',title:'Changer le dossier du cache',message:'Utiliser ce dossier pour les fichiers des serveurs ?',
+      detail:`Le nouveau dossier sera ${target}. Les fichiers déjà téléchargés y seront déplacés. Tu pourras retélécharger ceux qui manquent.`,buttons:['Annuler','Utiliser ce dossier'],defaultId:0,cancelId:0});
     if(response!==1)return {};
-    if((await windowsInventory()).running)throw Error('Close ETS2 before moving server files.');
-    phase='Moving server cache…';publish();
+    if((await windowsInventory()).running)throw Error('Ferme ETS2 avant de déplacer les fichiers des serveurs.');
+    phase='Déplacement du cache…';publish();
     const result=await moveServerCache(userDirectory,picked.filePaths[0],{progress(copied,total){
-      phase=total?`Moving server cache… ${Math.floor(copied/total*100)}%`:'Creating server cache folder…';publish();
+      phase=total?`Déplacement du cache… ${Math.floor(copied/total*100)}%`:'Création du dossier du cache…';publish();
     }});
-    phase=game?.compatible?'ETS2 detected · ready to launch':'Server cache moved';
-    if(result.oldCopy)error='Cache moved. The old copy could not be removed from '+result.oldCopy+'.';
+    phase=game?.compatible?'ETS2 trouvé · prêt à lancer':'Cache déplacé';
+    if(result.oldCopy)error='Cache déplacé. L’ancienne copie n’a pas pu être supprimée de '+result.oldCopy+'.';
     return {cachePath:result.path};
   }));
   ipcMain.handle('launcher:cache:list',async(event,id)=>{
-    if(!trusted(event))throw Error('Action not allowed.');
+    if(!trusted(event))throw Error('Action non autorisée.');
     checkSavedServer(id);
     return (await listServerCache(await cacheBase(userDirectory),id))?.files??[];
   });
   ipcMain.handle('launcher:cache:open',async(event,id,digest)=>{
-    if(!trusted(event))throw Error('Action not allowed.');
+    if(!trusted(event))throw Error('Action non autorisée.');
     checkSavedServer(id);
     const directory=await cacheBase(userDirectory);
     if(digest!==undefined){
       const file=await serverCacheFile(directory,id,digest);
-      if(!file)throw Error('This file is missing from the cache.');
+      if(!file)throw Error('Ce fichier manque dans le cache.');
       shell.showItemInFolder(file);
     }else{
       const message=await shell.openPath(await serverCacheFolder(directory,id));
-      if(message)throw Error('Could not open this server’s cache folder.');
+      if(message)throw Error('Impossible d’ouvrir le dossier du cache de ce serveur.');
     }
     return {ok:true};
   });
   ipcMain.handle('launcher:cache:remove',(event,id,digest)=>action(event,async()=>{
     checkSavedServer(id);
-    if((await windowsInventory()).running)throw Error('Close ETS2 before removing cached files.');
+    if((await windowsInventory()).running)throw Error('Ferme ETS2 avant de supprimer des fichiers du cache.');
     const directory=await cacheBase(userDirectory);
     const cache=await listServerCache(directory,id);
     const files=cache?.files.filter(item=>item.cached&&(digest===undefined||item.sha256===digest))??[];
-    if(!files.length)throw Error('There are no matching downloaded files in this server cache.');
+    if(!files.length)throw Error('Aucun fichier téléchargé correspondant dans le cache de ce serveur.');
     const all=digest===undefined;
     const {response}=await dialog.showMessageBox(window,{
-      type:'question',title:all?'Uninstall cached files':'Remove cached file',message:all?'Uninstall all downloaded files for this server?':'Remove '+files[0].name+' from this server’s cache?',
-      detail:'HeavyMP will restore required files when you update this server.',buttons:['Cancel',all?'Uninstall':'Remove'],defaultId:0,cancelId:0
+      type:'question',title:all?'Désinstaller les fichiers':'Supprimer le fichier',message:all?'Désinstaller tous les fichiers téléchargés de ce serveur ?':'Supprimer '+files[0].name+' du cache de ce serveur ?',
+      detail:'Les fichiers utiles reviendront à la prochaine mise à jour de ce serveur.',buttons:['Annuler',all?'Désinstaller':'Supprimer'],defaultId:0,cancelId:0
     });
     if(response!==1)return {};
-    if((await windowsInventory()).running)throw Error('ETS2 started while the confirmation was open. Try again after closing it.');
+    if((await windowsInventory()).running)throw Error('ETS2 a démarré pendant la confirmation. Ferme-le, puis réessaie.');
     for(const file of files)await removeServerCacheFile(directory,id,file.sha256);
     if(id===serverId){
       const updated=await listServerCache(directory,id);
@@ -481,17 +481,17 @@ else {
     return {};
   }));
   ipcMain.handle('launcher:window', (event, command) => {
-    if (!trusted(event)) throw new Error('Action not allowed.');
+    if (!trusted(event)) throw new Error('Action non autorisée.');
     if (command === 'minimize') window.minimize();
     else if (command === 'toggleMaximize') { if (window.isMaximized()) window.unmaximize(); else window.maximize(); }
     else if (command === 'close') window.close();
   });
   ipcMain.handle('launcher:state', event => {
-    if (!trusted(event)) throw new Error('Action not allowed.');
+    if (!trusted(event)) throw new Error('Action non autorisée.');
     return state();
   });
   ipcMain.handle('launcher:career:respond', (event, token, selection) => {
-    if (!trusted(event)) throw new Error('Action not allowed.');
+    if (!trusted(event)) throw new Error('Action non autorisée.');
     const accepted = careerPicker.answer(token, selection);
     if (accepted) publish();
     return accepted;
@@ -499,7 +499,7 @@ else {
   ipcMain.handle('launcher:detect', event => action(event, detect));
   ipcMain.handle('launcher:chooseGame', (event, requested) => action(event, async () => {
     const id = typeof requested === 'string' && Object.hasOwn(GAMES, requested) ? requested : activeGame().id;
-    const selection = await dialog.showOpenDialog(window, { title: 'Choose the ' + GAMES[id].name + ' folder', properties: ['openDirectory'] });
+    const selection = await dialog.showOpenDialog(window, { title: 'Choisis le dossier de ' + GAMES[id].name, properties: ['openDirectory'] });
     if (selection.canceled) return;
     await refreshRequirements();
     const chosen = await inspectGame(selection.filePaths[0], null, id);
@@ -507,22 +507,22 @@ else {
     await scanInstalls();
     if (id === activeGame().id) {
       game = await inspectGame(chosen.root, required.version, id);
-      phase = game.compatible ? gameLabel() + ' detected · ready to launch' : incompatiblePhase();
+      phase = game.compatible ? gameLabel() + ' trouvé · prêt à lancer' : incompatiblePhase();
     }
   }));
   // Choix du serveur par identifiant : la page ne manipule jamais d'adresse.
   ipcMain.handle('launcher:selectServer', (event,id,interactive) => action(event,async()=>{
-    if(typeof id!=='string'||!/^[a-z0-9_-]{1,32}$/.test(id))throw Error('Invalid server.');
+    if(typeof id!=='string'||!/^[a-z0-9_-]{1,32}$/.test(id))throw Error('Serveur invalide.');
     const blocked = playBlock(account, describeRefusal);if (blocked) throw new Error(blocked);
     await useServer(id, interactive !== false);return {};
   }));
   ipcMain.handle('launcher:prepareServer', (event,id,download) => action(event,async()=>{
-    if(id!==serverId||!config)throw Error('Choose a server before checking its files.');
-    if(running)throw Error('Close ETS2 before updating server files.');
+    if(id!==serverId||!config)throw Error('Choisis un serveur avant de vérifier ses fichiers.');
+    if(running)throw Error('Ferme ETS2 avant de mettre à jour les fichiers du serveur.');
     reportServerContent({stage:'checking'},null);
     try{
       const policy=await discover(serverAddress);
-      if(!policy.online)throw Error('This server is '+policy.status+'.');
+      if(!policy.online)throw Error('Ce serveur n’est pas disponible ('+policy.status+').');
       const {map,optionalOrder}=await serverLaunchContent(policy);
       await checkServerFiles(map,download===true);
       const needsNewAdmission=config.mapRevision!==(map?.revision??null)||config.optionalModsActive&&config.optionalOrderRevision!==(optionalOrder?.revision??null);
@@ -545,8 +545,8 @@ else {
     await trace.step('account',()=>syncAccount());
     const mustUpdate = updateBlock(updateRequired, describeRefusal) ?? playBlock(account, describeRefusal);
     if (mustUpdate) throw new Error(mustUpdate);
-    if (!game) throw new Error('Choose the ETS2 folder before launching the game.');
-    if (!config) throw new Error('Choose a server before launching the game.');
+    if (!game) throw new Error('Choisis le dossier d’ETS2 avant de lancer le jeu.');
+    if (!config) throw new Error('Choisis un serveur avant de lancer le jeu.');
     resetGameSession();
     const ui=join(payloadRoot,'native','build','heavymp-ui.dll');
     const plugin=join(payloadRoot, 'native', 'build', 'heavymp-telemetry.dll');
@@ -554,20 +554,20 @@ else {
     await trace.step('requirements',()=>refreshRequirements());
     game = await trace.step('game.inspect',()=>inspectGame(game.root, required.version, activeGame().id));
     const inventory = await windowsInventory();
-    if (inventory.running) throw new Error('ETS2 has just started. Close it before preparing the multiplayer launch.');
+    if (inventory.running) throw new Error('ETS2 vient de démarrer. Ferme-le avant de préparer le lancement multijoueur.');
     const policy=await discover(serverAddress);
-    if(!policy.online)throw Error('This server is '+policy.status+'.');
+    if(!policy.online)throw Error('Ce serveur n’est pas disponible ('+policy.status+').');
     const fetchOptions=contentFetch;
-    phase = 'Checking server content…';publish();
+    phase = 'Vérification des fichiers du serveur…';publish();
     reportServerContent({stage:'checking'},null);
     const {map,optionalOrder}=await trace.step('content.discover',()=>serverLaunchContent(policy));
     const preparedMap=await trace.step('content.stage',()=>checkServerFiles(map,false));
-    if(map&&!preparedMap)throw Error('Server files need an update. Download them before playing.');
+    if(map&&!preparedMap)throw Error('Les fichiers du serveur doivent être mis à jour. Télécharge-les avant de jouer.');
     const gameHome=await trace.step('game.home',()=>detectGameHome(inventory,identityStore.identity()?.steamId,game));
-    if(gameHome.blocked)throw Error('Steam launch option '+gameHome.blocked+' conflicts with HeavyMP. Check ETS2 → Properties → General → Launch Options.');
+    if(gameHome.blocked)throw Error('L’option de lancement Steam '+gameHome.blocked+' bloque le multijoueur. Vérifie ETS2 → Propriétés → Général → Options de lancement.');
     const cacheDirectory=await cacheBase(userDirectory);
     if(gameHome.customHome||cacheDirectory!==userDirectory)await trace.step('game.content-bridge',()=>verifyCustomHomeBridge(plugin,{relocatedCache:cacheDirectory!==userDirectory}));
-    phase = 'Installing the HeavyMP plugin…'; publish();
+    phase = 'Installation du plugin multijoueur…'; publish();
     await trace.step('plugin.install',()=>installPlugin(game,plugin,join(userDirectory,'plugin-backups'),
       windowsInventory,join(payloadRoot,'native','heavymp-render.ini')));
     await trace.plugins(game.root);
@@ -578,11 +578,11 @@ else {
       const choice=await chooseOptionalProfile({home:gameHome.path,choose(careers,preferredIndex){
         if(window.isDestroyed()||!trusted(event)||window.webContents.isLoadingMainFrame())return null;
         const answer=careerPicker.request(careers,preferredIndex);
-        phase='Choose an ETS2 career';
+        phase='Choisis une carrière ETS2';
         publish();
         return answer;
       }});
-      if(choice.cancelled){phase='Launch cancelled';return {launched:false};}
+      if(choice.cancelled){phase='Lancement annulé';return {launched:false};}
       if(choice.profile){
         const result=await trace.step('content.optional',()=>resolveOptionalMods({
           slots:optionalOrder.slots,inventory,game,gameHome:gameHome.path,directory:cacheDirectory,progress,
@@ -600,16 +600,16 @@ else {
     const gameDataParent=dirname(gameHome.path);
     const starterCareer=standalone&&await hasMapCareer(gameDataParent,module,{requireSave:true})===false;
     if(optionalGroups.length){
-      if(!(await discover(serverAddress)).allowOptionalMods)throw Error('This server disabled optional mods. Play again without them.');
+      if(!(await discover(serverAddress)).allowOptionalMods)throw Error('Ce serveur a désactivé les mods optionnels. Relance sans eux.');
       const latestOrder=(await discoverLaunchContent(config,fetchOptions)).optionalOrder;
-      if(latestOrder?.revision!==optionalOrder?.revision)throw Error('The server changed its load order. Press Play again for the new order.');
+      if(latestOrder?.revision!==optionalOrder?.revision)throw Error('Le serveur a changé l’ordre des mods. Clique encore sur Jouer.');
     }
     const contentSession=await trace.step('content.session',()=>prepareContentSession(preparedMap,{directory:userDirectory,executable:game.executable,starterCareer,optionalGroups}));
     try{
     const hasCareer=standalone?await hasMapCareer(gameDataParent,module):null;
-    const careerHint=hasCareer===false?`In ETS2, choose New Career and select ${module}.mbd as the map module`
-      :hasCareer===true?`In ETS2, select your existing ${module}.mbd career`
-      :`In ETS2, create or select a career using ${module}.mbd`;
+    const careerHint=hasCareer===false?`Dans ETS2, choisis Nouvelle carrière et prends ${module}.mbd comme carte`
+      :hasCareer===true?`Dans ETS2, choisis ta carrière ${module}.mbd`
+      :`Dans ETS2, crée ou choisis une carrière avec ${module}.mbd`;
     if(standalone)trace.mark('game.map-career',{found:hasCareer});
     config.mapModule=module;config.mapReady=false;
     await reconcileLaunchNetwork({
@@ -627,11 +627,11 @@ else {
     const trafficPolicy=await trace.step('traffic.policy',()=>standalone
       ? standaloneTrafficPolicy(serverContentOrigin(config),{fetch:(url,options)=>net.fetch(url,options)})
       : serverTrafficPolicy(()=>client?.status));
-    phase=trafficPolicy.enabled?'Preparing synchronised traffic…':'Disabling AI traffic…';publish();
+    phase=trafficPolicy.enabled?'Préparation du trafic partagé…':'Désactivation du trafic IA…';publish();
     await configureServerTraffic(join(gameHome.path,'config.cfg'),join(userDirectory,'game-backups'),trafficPolicy);
     // Mode développeur d'ETS2 (téléportation, console) : seulement avec la permission « game.developer », remis à 0 pour tous les autres.
     await setDeveloperMode(join(gameHome.path,'config.cfg'),join(userDirectory,'game-backups'),canUseDeveloperMode(account));
-    phase = 'Starting ETS2 through Steam…'; publish();
+    phase = 'Lancement d’ETS2 via Steam…'; publish();
     trace.mark('steam.start');
     const result=await launchSession(game,ui,userDirectory,{
       launchSteam:()=>trace.step('steam.dispatch',()=>launchMapSteam(preparedMap,inventory,{arguments:contentSession.arguments})),
@@ -651,23 +651,23 @@ else {
     });
     const sessionProfile=optionalProfileFound?optionalProfile:null;
     const optionalNote=optionalProfileFound
-      ? (skippedOptional.length?' · '+skippedOptional.length+' optional mod(s) skipped':'')
-      : ' · Optional mods skipped because the ETS2 profile could not be read';
+      ? (skippedOptional.length?' · '+skippedOptional.length+' mod(s) optionnel(s) ignoré(s)':'')
+      : ' · Mods optionnels ignorés : profil ETS2 illisible';
     if(standalone||sessionProfile){
-        phase=sessionProfile?'Select the '+sessionProfile.name+' career in ETS2 to enable multiplayer':careerHint;
+        phase=sessionProfile?'Choisis la carrière '+sessionProfile.name+' dans ETS2 pour activer le multijoueur':careerHint;
         mapWatch=watchMapSession({
           log:join(gameHome.path,'game.log.txt'),token:contentSession.logSession,expected:standalone?module:null,profile:sessionProfile,
           onState({ready,loaded,loading,profileReady}){
             config.mapReady=ready;client?.setMapReady(ready);
-            if(ready)phase=(standalone?'Map '+module+'.mbd loaded · multiplayer enabled':'HeavyMP session started')+optionalNote;
-            else if(!profileReady)phase='Select the '+sessionProfile.name+' career in ETS2 to enable multiplayer';
-            else phase=loaded?careerHint+' · current map: '+loaded+'.mbd':loading===module?'Loading '+module+'.mbd…':careerHint;
+            if(ready)phase=(standalone?'Carte '+module+'.mbd chargée · multijoueur activé':'Session multijoueur lancée')+optionalNote;
+            else if(!profileReady)phase='Choisis la carrière '+sessionProfile.name+' dans ETS2 pour activer le multijoueur';
+            else phase=loaded?careerHint+' · carte actuelle : '+loaded+'.mbd':loading===module?'Chargement de '+module+'.mbd…':careerHint;
             publish();
           }
         });
     }else{
       config.mapReady=true;client?.setMapReady(true);
-      phase = 'HeavyMP session started'+optionalNote;
+      phase = 'Session multijoueur lancée'+optionalNote;
     }
     running=true;sessionReady=true;launchReady=true;
     return { launched: true,pid:result.pid };

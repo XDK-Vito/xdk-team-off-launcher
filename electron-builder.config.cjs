@@ -1,13 +1,15 @@
 // Construction de l'installateur Windows (NSIS) et de la version portable.
-const releaseRepository = process.env.HEAVYMP_RELEASE_REPOSITORY ?? 'FarboundStudios/launcher';
+// Édition XDK TEAM OFF du launcher HeavyMP. Créé avec HeavyMP - https://heavymp.com
+const releaseRepository = process.env.HEAVYMP_RELEASE_REPOSITORY ?? 'XDK-Vito/xdk-team-off-launcher';
 if (!/^[a-z0-9-]+\/[a-z0-9_.-]+$/i.test(releaseRepository)) throw Error('HEAVYMP_RELEASE_REPOSITORY must be owner/repository.');
 const [owner, repo] = releaseRepository.split('/');
 // Le service réseau, le client, le protocole commun, le téléphone et les binaires sont copiés dans resources/payload.
 module.exports = {
-  appId: 'com.heavymp.launcher',
-  productName: 'HeavyMP Launcher',
-  executableName: 'HeavyMP',
-  artifactName: 'HeavyMP-Setup-${version}.${ext}',
+  appId: 'fr.xdkteam.launcher',
+  productName: 'XDK TEAM OFF',
+  executableName: 'XDK-TEAM-OFF',
+  artifactName: 'XDK-TEAM-OFF-Setup-${version}.${ext}',
+  copyright: 'XDK TEAM OFF — Créé avec HeavyMP - https://heavymp.com',
   directories: { output: 'release' },
   extraMetadata: { heavyMpReleaseRepository: releaseRepository },
   publish: { provider: 'github', owner, repo, releaseType: 'release' },
@@ -25,8 +27,11 @@ module.exports = {
     { from: 'payload/phone-public', to: 'heavymp/phone' },
   ],
   asar: true,
-  protocols: [{ name: 'HeavyMP', schemes: ['heavymp'] }],
+  protocols: [{ name: 'XDK TEAM OFF', schemes: ['xdkteam'] }],
   win: { target: ['nsis'], icon: 'build/icon.png', requestedExecutionLevel: 'requireAdministrator' },
-  nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, deleteAppDataOnUninstall: false },
-  portable: { artifactName: 'HeavyMP-Launcher-Portable-${version}.${ext}', requestExecutionLevel: 'admin' },
+  nsis: {
+    oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, deleteAppDataOnUninstall: false,
+    shortcutName: 'XDK TEAM OFF', uninstallDisplayName: 'XDK TEAM OFF', installerLanguages: ['fr_FR'], language: '1036',
+  },
+  portable: { artifactName: 'XDK-TEAM-OFF-Portable-${version}.${ext}', requestExecutionLevel: 'admin' },
 };

@@ -33,7 +33,7 @@ export function parseVdf(text) {
     const result = Object.create(null);
     while (i < tokens.length) {
       if (tokens[i].startsWith('//')) { i++; continue; }
-      if (tokens[i] === '}') { if (!nested) throw new Error('Invalid VDF'); i++; return result; }
+      if (tokens[i] === '}') { if (!nested) throw new Error('VDF invalide'); i++; return result; }
       const key = value(tokens[i++]);
       while (tokens[i]?.startsWith('//')) i++;
       if (tokens[i] === '{') { i++; result[key] = object(true); }
@@ -130,23 +130,23 @@ function canonicalGamePath(path) {
 }
 
 export function validateMultiplayerLaunch(commandLine,expectedHome) {
-  if(typeof commandLine!=='string'||!commandLine)throw Error('HeavyMP could not read the ETS2 launch options.');
+  if(typeof commandLine!=='string'||!commandLine)throw Error('Le launcher n’a pas pu lire les options de lancement d’ETS2.');
   const parsed=windowsArguments(commandLine);
   const args=parsed.args.slice(1);
   const {customHome,blocked}=contentOptions(args,parsed.quoted);
-  if(blocked)throw Error('ETS2 used a launch option incompatible with multiplayer: '+blocked+'.');
+  if(blocked)throw Error('ETS2 a utilisé une option de lancement incompatible avec le multijoueur : '+blocked+'.');
   if(parsed.quoted||!['-pure','-noworkshop'].every(flag=>args.some(value=>value.toLowerCase()===flag))){
-    throw Error('ETS2 did not start with the multiplayer mod restrictions.');
+    throw Error('ETS2 n’a pas démarré avec les limites de mods du multijoueur.');
   }
   if(canonicalGamePath(customHome)!==canonicalGamePath(expectedHome)){
-    throw Error('ETS2 started with a different game folder than Steam reported. Close ETS2 and retry.');
+    throw Error('ETS2 a démarré avec un autre dossier de jeu que celui de Steam. Ferme ETS2 et réessaie.');
   }
 }
 
 export async function verifyMultiplayerProcess(process,expectedHome) {
-  if(!Number.isInteger(process.pid)||process.pid<=0||!Number.isSafeInteger(process.created))throw Error('Invalid ETS2 launch process.');
+  if(!Number.isInteger(process.pid)||process.pid<=0||!Number.isSafeInteger(process.created))throw Error('Processus de lancement ETS2 invalide.');
   const active=await ps("$game=Get-CimInstance -ClassName Win32_Process -Filter ('ProcessId=' + $env:HEAVYMP_VERIFY_GAME_PID); if($game){@{created=([DateTimeOffset]$game.CreationDate).ToUnixTimeMilliseconds();command=$game.CommandLine} | ConvertTo-Json -Compress}",{HEAVYMP_VERIFY_GAME_PID:String(process.pid)});
-  if(active?.created!==process.created)throw Error('ETS2 closed while HeavyMP was checking its launch options.');
+  if(active?.created!==process.created)throw Error('ETS2 s’est fermé pendant la vérification des options de lancement.');
   validateMultiplayerLaunch(active.command,expectedHome);
 }
 
@@ -159,10 +159,10 @@ export async function detectGameHome(inventory, steamId, game) {
 export async function verifyCustomHomeBridge(path,{relocatedCache=false}={}) {
   const hash=createHash('sha256').update(await readFile(path)).digest('hex');
   if(relocatedCache&&![RELOCATABLE_CACHE_BRIDGE_SHA256,SOURCE_BRIDGE_SHA256,MULTIGAME_BRIDGE_SHA256].includes(hash)){
-    throw Error('This HeavyMP bridge cannot load files from the selected cache drive. Update the launcher.');
+    throw Error('Ce plugin ne peut pas lire les fichiers sur le disque du cache choisi. Mets à jour le launcher.');
   }
   if(![CUSTOM_HOME_BRIDGE_SHA256,RELOCATABLE_CACHE_BRIDGE_SHA256,SOURCE_BRIDGE_SHA256,MULTIGAME_BRIDGE_SHA256].includes(hash)){
-    throw Error('The installed HeavyMP bridge does not support custom ETS2 folders. Update HeavyMP to continue with your Steam settings.');
+    throw Error('Le plugin installé ne gère pas les dossiers ETS2 personnalisés. Mets à jour le launcher pour garder tes réglages Steam.');
   }
 }
 
@@ -170,10 +170,10 @@ export function withoutTraffic(text) {
   return withServerTraffic(text,{enabled:false,limit:0});
 }
 export function withServerTraffic(text,{enabled=false,limit=32}={}) {
-  if(typeof enabled!=='boolean'||enabled&&(!Number.isInteger(limit)||limit<1||limit>0x3fffffff))throw Error('Invalid server traffic configuration.');
+  if(typeof enabled!=='boolean'||enabled&&(!Number.isInteger(limit)||limit<1||limit>0x3fffffff))throw Error('Réglage du trafic du serveur invalide.');
   const expression = /^(\s*uset\s+g_traffic\s+")[^"]*("[^\r\n]*)/gm;
   const matches = [...text.matchAll(expression)];
-  if (matches.length !== 1) throw new Error('The g_traffic setting is missing or ambiguous in config.cfg.');
+  if (matches.length !== 1) throw new Error('Le réglage g_traffic manque ou est en double dans config.cfg.');
   return text.replace(expression, (_match, first, last) => `${first}${enabled?1:0}${last}`);
 }
 
@@ -183,7 +183,7 @@ export async function disableTraffic(configPath, backupRoot) {
 export async function configureServerTraffic(configPath,backupRoot,policy) {
   let contents;
   try { contents = await readFile(configPath, 'utf8'); }
-  catch (error) { if (error.code === 'ENOENT') throw new Error('ETS2 configuration not found. Start the game once or check your Documents folder.'); throw error; }
+  catch (error) { if (error.code === 'ENOENT') throw new Error('Configuration ETS2 introuvable. Lance le jeu une fois ou vérifie ton dossier Documents.'); throw error; }
   const modified = withServerTraffic(contents,policy);
   if (modified === contents) return { changed: false, configPath };
   await mkdir(backupRoot, { recursive: true });
@@ -205,7 +205,7 @@ export function withDeveloperMode(text, enabled) {
   for (const key of ['g_developer', 'g_console']) {
     const expression = new RegExp(String.raw`^(\s*uset\s+${key}\s+")[^"]*("[^\r\n]*)`, 'gm');
     const count = [...result.matchAll(expression)].length;
-    if (count > 1) throw new Error(`Setting ${key} is ambiguous in config.cfg.`);
+    if (count > 1) throw new Error(`Le réglage ${key} est en double dans config.cfg.`);
     const separator = result === '' || result.endsWith('\n') ? '' : '\r\n';
     result = count === 1
       ? result.replace(expression, (_match, first, last) => `${first}${value}${last}`)
@@ -217,7 +217,7 @@ export function withDeveloperMode(text, enabled) {
 export async function setDeveloperMode(configPath, backupRoot, enabled) {
   let contents;
   try { contents = await readFile(configPath, 'utf8'); }
-  catch (error) { if (error.code === 'ENOENT') throw new Error('ETS2 configuration not found. Start the game once or check your Documents folder.'); throw error; }
+  catch (error) { if (error.code === 'ENOENT') throw new Error('Configuration ETS2 introuvable. Lance le jeu une fois ou vérifie ton dossier Documents.'); throw error; }
   const modified = withDeveloperMode(contents, enabled);
   if (modified === contents) return { changed: false, configPath, enabled };
   await mkdir(backupRoot, { recursive: true });
@@ -238,10 +238,10 @@ export function versionCompatibility(actual,required,native=NATIVE_GAME_VERSION)
 
 export async function inspectGame(root, required = null, gameId = 'ets2') {
   const definition = GAMES[gameId];
-  if (!definition) throw new Error('Unknown game: ' + gameId + '.');
+  if (!definition) throw new Error('Jeu inconnu : ' + gameId + '.');
   const gameRoot = await realpath(resolve(root));
   const executable = join(gameRoot, 'bin', 'win_x64', definition.executable);
-  if (!await exists(executable)) throw new Error('Select the ' + definition.name + ' folder containing bin/win_x64/' + definition.executable + '.');
+  if (!await exists(executable)) throw new Error('Choisis le dossier de ' + definition.name + ' qui contient bin/win_x64/' + definition.executable + '.');
   const info = await ps("$item=Get-Item -LiteralPath $env:LAUNCHER_QUERY_PATH -ErrorAction Stop; @{version=$item.VersionInfo.FileVersion; description=$item.VersionInfo.FileDescription} | ConvertTo-Json -Compress", { LAUNCHER_QUERY_PATH: executable });
   return { root: gameRoot, executable, gameId: definition.id, steamAppId: definition.steamAppId, storageName: definition.documents, version: info.version ?? '', requiredVersion: required, ...versionCompatibility(info.version ?? '', required, nativeVersionOf(definition.id)) };
 }
@@ -260,7 +260,7 @@ export async function steamLibraries(data) {
 }
 export async function detectGames(savedRoot, inventory = undefined, required = null, gameId = 'ets2') {
   const definition = GAMES[gameId];
-  if (!definition) throw new Error('Unknown game: ' + gameId + '.');
+  if (!definition) throw new Error('Jeu inconnu : ' + gameId + '.');
   const libraries = await steamLibraries(inventory ?? await windowsInventory());
   const roots = new Set(savedRoot ? [savedRoot] : []);
   for (const library of libraries) {
@@ -280,17 +280,17 @@ export async function detectGames(savedRoot, inventory = undefined, required = n
 }
 
 export async function installPlugin(game, dll, backupRoot, inventory = windowsInventory, renderConfig = undefined) {
-  if(game.siteCompatible&&game.nativeCompatible===false)throw Error('Cette version du launcher ne prend pas encore en charge les DLL pour ETS2 '+game.version+'. Update HeavyMP.');
+  if(game.siteCompatible&&game.nativeCompatible===false)throw Error('Cette version du launcher ne prend pas encore en charge les DLL pour ETS2 '+game.version+'. Mets à jour le launcher.');
   if (!game.compatible) throw new Error(game.requiredVersion
-    ? `Detected version ${game.version}. The server requires ETS2 ${game.requiredVersion}.`
-    : `Detected version ${game.version}. The required ETS2 version could not be read from the launcher website.`);
-  if ((await inventory()).running) throw new Error('Close ETS2 before updating the plugin, then click Play again.');
+    ? `Version trouvée : ${game.version}. Le serveur demande ETS2 ${game.requiredVersion}.`
+    : `Version trouvée : ${game.version}. Impossible de lire la version d’ETS2 demandée.`);
+  if ((await inventory()).running) throw new Error('Ferme ETS2 avant de mettre à jour le plugin, puis clique encore sur Jouer.');
   const gameRoot = await realpath(game.root);
   const directory = join(gameRoot, 'bin', 'win_x64', 'plugins');
   await mkdir(directory, { recursive: true });
   const resolved = await realpath(directory);
   const distance = relative(gameRoot, resolved);
-  if (distance.startsWith('..') || isAbsolute(distance)) throw new Error('The plugins folder points outside the ETS2 folder.');
+  if (distance.startsWith('..') || isAbsolute(distance)) throw new Error('Le dossier plugins pointe hors du dossier d’ETS2.');
   const legacyFiles = [];
   for (const name of LEGACY_PLUGIN_FILES) {
     const path = join(directory, name);
@@ -298,7 +298,7 @@ export async function installPlugin(game, dll, backupRoot, inventory = windowsIn
     try { info = await lstat(path); }
     catch (error) { if (error.code === 'ENOENT') continue; throw error; }
     if (!info.isFile() || info.isSymbolicLink() || dirname(await realpath(path)).toLowerCase() !== resolved.toLowerCase())
-      throw new Error('An old plugin is a link or an invalid file. Check the ETS2 plugins folder.');
+      throw new Error('Un ancien plugin est un lien ou un fichier invalide. Vérifie le dossier plugins d’ETS2.');
     legacyFiles.push(path);
   }
   const target = join(directory, 'heavymp-telemetry.dll');
@@ -308,7 +308,7 @@ export async function installPlugin(game, dll, backupRoot, inventory = windowsIn
   let updated = true;
   if (await exists(target)) {
     const targetReal = await realpath(target);
-    if (dirname(targetReal).toLowerCase() !== resolved.toLowerCase()) throw new Error('The multiplayer plugin is a link to another folder.');
+    if (dirname(targetReal).toLowerCase() !== resolved.toLowerCase()) throw new Error('Le plugin multijoueur est un lien vers un autre dossier.');
     const previous = await readFile(target);
     updated = hash(previous) !== hash(source);
     if (updated) {
@@ -318,13 +318,13 @@ export async function installPlugin(game, dll, backupRoot, inventory = windowsIn
     }
   }
   if (updated) await copyFile(dll, target);
-  if (hash(await readFile(target)) !== hash(source)) throw new Error('Verification of the copied DLL failed.');
+  if (hash(await readFile(target)) !== hash(source)) throw new Error('La vérification de la DLL copiée a échoué.');
   let settingsUpdated = false;
   if (settings) {
     const settingsTarget = join(directory, 'heavymp-render.ini');
     let previous = null;
     if (await exists(settingsTarget)) {
-      if (dirname(await realpath(settingsTarget)).toLowerCase() !== resolved.toLowerCase()) throw new Error('The multiplayer configuration is a link to another folder.');
+      if (dirname(await realpath(settingsTarget)).toLowerCase() !== resolved.toLowerCase()) throw new Error('La configuration multijoueur est un lien vers un autre dossier.');
       previous = await readFile(settingsTarget);
     }
     settingsUpdated = !previous || hash(previous) !== hash(settings);
@@ -334,18 +334,18 @@ export async function installPlugin(game, dll, backupRoot, inventory = windowsIn
         await copyFile(settingsTarget, join(backupRoot, `heavymp-render-${Date.now()}.ini`));
       }
       await writeFile(settingsTarget, settings);
-      if (hash(await readFile(settingsTarget)) !== hash(settings)) throw new Error('Verification of the native configuration failed.');
+      if (hash(await readFile(settingsTarget)) !== hash(settings)) throw new Error('La vérification de la configuration du plugin a échoué.');
     }
   }
   if (legacyFiles.length) {
-    if ((await inventory()).running) throw new Error('ETS2 has just started. Close it before finishing the migration.');
+    if ((await inventory()).running) throw new Error('ETS2 vient de démarrer. Ferme-le avant la fin de la migration.');
     await mkdir(backupRoot, { recursive: true });
     for (const path of legacyFiles) {
       // Preserve each exact legacy file before removing its duplicate from the SDK search path.
       const contents = await readFile(path);
       const backup = join(backupRoot, `previous-plugin-${Date.now()}-${legacyFiles.indexOf(path)}.${path.endsWith('.ini') ? 'ini' : 'dll'}`);
       await copyFile(path, backup);
-      if (hash(await readFile(backup)) !== hash(contents)) throw new Error('Backup of the old plugin could not be verified.');
+      if (hash(await readFile(backup)) !== hash(contents)) throw new Error('La sauvegarde de l’ancien plugin n’a pas pu être vérifiée.');
       await unlink(path);
     }
   }

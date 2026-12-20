@@ -2,10 +2,10 @@
 // The native authority lease still controls the actual population in driving.
 export async function standaloneTrafficPolicy(origin,{fetch:fetcher=fetch}={}){
  const response=await fetcher(origin+'/health',{redirect:'error',signal:AbortSignal.timeout(5000)});
- if(!response.ok)throw Error('Could not read the server traffic configuration.');
+ if(!response.ok)throw Error('Impossible de lire le réglage du trafic du serveur.');
  const value=await response.json();
  const policy=confirmedTraffic(value?.traffic);
- if(!policy)throw Error('The server did not confirm its traffic configuration.');
+ if(!policy)throw Error('Le serveur n’a pas confirmé son réglage du trafic.');
  return policy;
 }
 function confirmedTraffic(traffic){
@@ -22,5 +22,5 @@ export async function serverTrafficPolicy(getStatus,{timeoutMs=5000,now=Date.now
   if(policy)return policy;
   await delay(50);
  }
- throw Error('The server did not confirm its traffic configuration. Try connecting again.');
+ throw Error('Le serveur n’a pas confirmé son réglage du trafic. Reconnecte-toi.');
 }

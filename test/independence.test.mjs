@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+// fileURLToPath : marche aussi quand le chemin contient un espace (« G:\Claude Code\… »).
+const root = fileURLToPath(new URL('..', import.meta.url));
 // payload/phone-public est exclu : c'est la page de l'écran du téléphone, qui affiche volontairement heavymp.com.
 const SOURCES = ['electron', 'src', 'payload/client', 'payload/server', 'payload/launcher', 'scripts', 'package.json', 'electron-builder.config.cjs', 'README.md'];
 const TEXT = /\.(mjs|cjs|js|ts|tsx|json|css|html|md)$/;

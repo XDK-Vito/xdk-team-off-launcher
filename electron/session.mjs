@@ -6,9 +6,9 @@ import {loadMenu} from './menu-session.mjs';
 import {activeGame} from './active-game.mjs';
 const execute=promisify(execFile);
 export async function verifyLaunchAssets(ui){
- for(const [path,label] of [[ui,'The multiplayer menu DLL']]){
+ for(const [path,label] of [[ui,'La DLL du menu multijoueur']]){
   try{await access(path);if(!(await stat(path)).isFile())throw Error('Not a file');}
-  catch(error){throw Error(`${label} is missing or inaccessible. Check the installation and Windows protection history before starting ETS2.`);}
+  catch(error){throw Error(`${label} manque ou est inaccessible. Vérifie l’installation et l’historique de protection de Windows avant de lancer ETS2.`);}
  }
 }
 export async function gameProcesses(){
@@ -22,7 +22,7 @@ export function launchedGame(processes,executable,since,{requireWindow=true}={})
 }
 export async function launchSession(game,ui,directory,{launchSteam,onWaitingForGame=async()=>{},onGameDetected=()=>{},isLoaded,requireWindow=true,scan=gameProcesses,load=loadMenu,verify=verifyLaunchAssets,wait=ms=>new Promise(r=>setTimeout(r,ms)),now=Date.now,progress=()=>{},timeout=300000,menuTimeout=300000}){
  await verify(ui);
- const since=now();await onWaitingForGame();await launchSteam();progress('Waiting for ETS2 to start…');
+ const since=now();await onWaitingForGame();await launchSteam();progress('En attente du démarrage d’ETS2…');
  while(now()-since<timeout){
   await onWaitingForGame();
   const process=launchedGame(await scan(),game.executable,since,{requireWindow});
@@ -30,10 +30,10 @@ export async function launchSession(game,ui,directory,{launchSteam,onWaitingForG
    await onGameDetected(process);
    progress('Chargement du menu multijoueur dans ETS2…');
    try{
-    const result=await load(process,{directory,timeout:menuTimeout,progress,isLoaded,isAlive:async()=> (await scan()).some(p=>p.pid===process.pid&&p.created===process.created&&typeof p.executable==='string'&&resolve(p.executable).toLowerCase()===resolve(game.executable).toLowerCase())});if(result.loaded!==true||result.pid!==process.pid)throw Error('Invalid load result.');return result;
-   }catch(error){throw Error(`ETS2 is running, but the multiplayer menu did not load. ${error.stderr?.trim()||error.message} Save and close the game, then retry from the launcher.`);}
+    const result=await load(process,{directory,timeout:menuTimeout,progress,isLoaded,isAlive:async()=> (await scan()).some(p=>p.pid===process.pid&&p.created===process.created&&typeof p.executable==='string'&&resolve(p.executable).toLowerCase()===resolve(game.executable).toLowerCase())});if(result.loaded!==true||result.pid!==process.pid)throw Error('Résultat de chargement invalide.');return result;
+   }catch(error){throw Error(`ETS2 tourne, mais le menu multijoueur ne s’est pas chargé. ${error.stderr?.trim()||error.message} Sauvegarde et ferme le jeu, puis réessaie depuis le launcher.`);}
   }
   await wait(350);
  }
- throw Error('The ETS2 window was not detected after the Steam launch. Close the game if it is open, then try again from the launcher.');
+ throw Error('La fenêtre d’ETS2 n’a pas été trouvée après le lancement par Steam. Ferme le jeu s’il est ouvert, puis réessaie depuis le launcher.');
 }

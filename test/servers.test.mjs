@@ -42,8 +42,8 @@ test('normalizeServerAddress : HTTPS, origine seule, sans identifiants', () => {
   assert.equal(normalizeServerAddress('https://eu1.exemple.fr:8443/manager/'), 'https://eu1.exemple.fr:8443');
   assert.equal(normalizeServerAddress('http://localhost:30007'), 'http://localhost:30007');
   assert.throws(() => normalizeServerAddress('http://eu1.exemple.fr'), /HTTPS/);
-  assert.throws(() => normalizeServerAddress('https://a:b@eu1.exemple.fr'), /credentials/);
-  assert.throws(() => normalizeServerAddress(''), /address/);
+  assert.throws(() => normalizeServerAddress('https://a:b@eu1.exemple.fr'), /identifiants/);
+  assert.throws(() => normalizeServerAddress(''), /adresse/);
 });
 
 test('cleanSettings ignore les valeurs invalides et les doublons', () => {
@@ -148,8 +148,8 @@ test('l\'adaptateur de découverte du serveur type valide la description et cons
   assert.equal(server.websocketUrl, 'wss://eu1.exemple.fr/heavymp');
   assert.equal(server.room, 'HeavyMP');
   assert.equal(server.auth, 'guest');
-  await assert.rejects(() => discoverCommunityServer('https://eu1.exemple.fr', { fetch: async () => reply({ hello: 'world' }) }), /Invalid or incompatible/);
-  await assert.rejects(() => discoverCommunityServer('https://eu1.exemple.fr', { fetch: async () => reply(description({ connection: { auth: 'ticket', room: 'HeavyMP', transport: 'websocket', path: '/heavymp' } })) }), /Invalid or incompatible/);
+  await assert.rejects(() => discoverCommunityServer('https://eu1.exemple.fr', { fetch: async () => reply({ hello: 'world' }) }), /invalide ou pas compatible/);
+  await assert.rejects(() => discoverCommunityServer('https://eu1.exemple.fr', { fetch: async () => reply(description({ connection: { auth: 'ticket', room: 'HeavyMP', transport: 'websocket', path: '/heavymp' } })) }), /invalide ou pas compatible/);
   assert.throws(() => communityOrigin('http://eu1.exemple.fr'), /HTTPS/);
 });
 
@@ -169,7 +169,7 @@ test('probeServer : état du serveur lu par la découverte (version sans le « s
 test('serveur arrêté, injoignable ou qui n\'est pas un serveur HeavyMP : hors ligne', async () => {
   const stopped = await probeServer({ address: 'https://a.exemple.fr', name: '' }, address => discoverCommunityServer(address, { fetch: async () => reply(description({ status: 'stopped', online: false })) }));
   assert.equal(stopped.online, false);
-  assert.match(stopped.summary, /Stopped/);
+  assert.match(stopped.summary, /Arrêté/);
   const down = await probeServer({ address: 'https://down.exemple.fr', name: 'Down' }, async () => { throw new Error('ECONNREFUSED'); });
   assert.equal(down.online, false);
   assert.equal(down.name, 'Down');
@@ -189,13 +189,10 @@ test('playBlock, updateBlock et mode développeur', () => {
   assert.equal(canUseDeveloperMode({ permissions: [] }), false);
 });
 
-test('le serveur de démonstration est proposé une fois, et reste retiré après enregistrement', () => {
-  const demo = { address: 'https://demo.heavymp.com', name: 'ETS2 Demo HeavyMP' };
-  const ats = { address: 'https://ats-demo.heavymp.com', name: 'ATS Demo HeavyMP' };
-  assert.deepEqual(withDefaultServers({}).extraServers, [demo, ats]);
-  assert.deepEqual(withDefaultServers({ extraServers: [{ address: 'a.exemple.fr' }] }).extraServers, [demo, ats, { address: 'https://a.exemple.fr', name: '' }]);
-  assert.deepEqual(withDefaultServers({ extraServers: [], defaultsAdded: true }).extraServers, [ats]);
-  assert.deepEqual(withDefaultServers({ extraServers: [{ address: 'https://demo.heavymp.com', name: 'Demo HeavyMP' }], defaultsAdded: true }).extraServers, [demo, ats]);
+test('le serveur XDK TEAM OFF est proposé une fois, et reste retiré après enregistrement', () => {
+  const xdk = { address: 'https://ets2.winfordfa.fr', name: 'XDK TEAM OFF' };
+  assert.deepEqual(withDefaultServers({}).extraServers, [xdk]);
+  assert.deepEqual(withDefaultServers({ extraServers: [{ address: 'a.exemple.fr' }] }).extraServers, [xdk, { address: 'https://a.exemple.fr', name: '' }]);
+  assert.deepEqual(withDefaultServers({ extraServers: [], defaultsAdded: true }).extraServers, []);
   assert.deepEqual(withDefaultServers({ extraServers: [], defaultsAdded: true, defaultsVersion: 2 }).extraServers, []);
-  assert.deepEqual(withDefaultServers({ extraServers: [{ address: 'https://ats-demo.heavymp.com', name: 'Demo ATS HeavyMP' }], defaultsAdded: true, defaultsVersion: 2 }).extraServers, [ats]);
 });

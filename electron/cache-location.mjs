@@ -31,7 +31,7 @@ async function cacheStorage(userDirectory){
  const alias=join(userDirectory,'content');
  const entry=await info(alias);
  if(!entry||entry.isDirectory()&&!entry.isSymbolicLink())return {base:userDirectory};
- if(!entry.isSymbolicLink())throw Error('Invalid HeavyMP cache folder.');
+ if(!entry.isSymbolicLink())throw Error('Dossier de cache invalide.');
  let target;
  try{target=await realpath(alias);}
  catch(error){
@@ -39,12 +39,12 @@ async function cacheStorage(userDirectory){
   try{target=await readlink(alias);}catch(failure){if(failure.code==='ENOENT')return {base:userDirectory};throw failure;}
   const base=dirname(target);
   if(!isAbsolute(target)||!same(target,join(base,'content'))||!same(base,join(dirname(base),folderName))){
-   throw Error('The cache link points outside managed HeavyMP storage.');
+   throw Error('Le lien du cache pointe hors du dossier du launcher.');
   }
   return {missing:target};
  }
  const base=dirname(target);
- if(!same(target,join(base,'content'))||!await isManaged(base)||!(await info(target))?.isDirectory())throw Error('The cache link points outside managed HeavyMP storage.');
+ if(!same(target,join(base,'content'))||!await isManaged(base)||!(await info(target))?.isDirectory())throw Error('Le lien du cache pointe hors du dossier du launcher.');
  return {base};
 }
 
@@ -52,7 +52,7 @@ async function recoverCache(userDirectory){
  const {base,missing}=await cacheStorage(userDirectory);
  if(!missing)return base;
  try{await access(parse(missing).root);}catch{
-  throw Error('The selected HeavyMP cache drive is unavailable. Reconnect it or choose another cache folder in Settings.');
+  throw Error('Le disque du cache est introuvable. Rebranche-le ou choisis un autre dossier de cache dans Réglages.');
  }
  const previousBase=dirname(missing);
  if((await info(previousBase))?.isDirectory()&&same(await realpath(previousBase),previousBase)&&await isManaged(previousBase)){
@@ -62,7 +62,7 @@ async function recoverCache(userDirectory){
   await unlink(join(userDirectory,'content')).catch(error=>{if(error.code!=='ENOENT')throw error;});
  }
  const restored=await cacheStorage(userDirectory);
- if(!restored.base)throw Error('The cache folder changed during recovery. Choose a cache folder in Settings.');
+ if(!restored.base)throw Error('Le dossier du cache a changé pendant la réparation. Choisis un dossier de cache dans Réglages.');
  return restored.base;
 }
 
@@ -91,9 +91,9 @@ async function tree(root){
    if(entry.isDirectory()&&!entry.isSymbolicLink())await scan(rel);
    else if(entry.isFile()&&!entry.isSymbolicLink()){
     const file=await lstat(join(root,rel));
-    if(!file.isFile()||file.isSymbolicLink())throw Error('Unexpected file in the cache.');
+    if(!file.isFile()||file.isSymbolicLink())throw Error('Fichier inattendu dans le cache.');
     records.push({rel,size:file.size});
-   }else throw Error('The cache contains a link or unsupported file.');
+   }else throw Error('Le cache contient un lien ou un fichier non pris en charge.');
   }
  }
  await scan('');
@@ -113,7 +113,7 @@ function contains(root,path){
 
 async function removeVerifiedCopy(path,expectedParent){
  if(!same(dirname(path),expectedParent)||!same(await realpath(path),path)){
-  throw Error('The previous cache location changed during the move.');
+  throw Error('L’ancien dossier du cache a changé pendant le déplacement.');
  }
  await rm(path,{recursive:true});
 }
@@ -130,19 +130,19 @@ async function moveCache(userDirectory,pickedFolder,{progress=()=>{}}={}){
  const destination=join(destinationBase,'content');
  if(oldBase&&same(oldBase,destinationBase))return {path:destination};
  if(same(destination,alias)||oldContent&&(contains(oldContent,destination)||contains(destination,oldContent))){
-  throw Error('Choose a folder outside the current HeavyMP cache.');
+  throw Error('Choisis un dossier en dehors du cache actuel.');
  }
  await mkdir(destinationBase,{recursive:true});
- if(!same(await realpath(destinationBase),destinationBase))throw Error('Choose a real folder for the server cache.');
+ if(!same(await realpath(destinationBase),destinationBase))throw Error('Choisis un vrai dossier pour le cache des serveurs.');
  const marker=join(destinationBase,markerName);
  const oldMarker=await info(marker);
  if(oldMarker){
-  if(!await isManaged(destinationBase))throw Error('The selected folder already contains other data.');
+  if(!await isManaged(destinationBase))throw Error('Ce dossier contient déjà d’autres fichiers.');
  }else{
-  if((await readdir(destinationBase)).length)throw Error('The selected folder already contains other data.');
+  if((await readdir(destinationBase)).length)throw Error('Ce dossier contient déjà d’autres fichiers.');
   await writeFile(marker,markerContents,{flag:'wx'});
  }
- if(await info(destination))throw Error('The chosen location already contains a server cache. Choose a different folder to move this cache.');
+ if(await info(destination))throw Error('Ce dossier contient déjà un cache de serveur. Choisis un autre dossier.');
  const suffix=randomBytes(8).toString('hex');
  const scratch=join(destinationBase,'.moving-'+suffix);
  const nextAlias=join(userDirectory,'.next-cache-'+suffix);
@@ -158,7 +158,7 @@ async function moveCache(userDirectory,pickedFolder,{progress=()=>{}}={}){
    progress(copied,total);
    await mkdir(dirname(output),{recursive:true});
    await cp(input,output,{force:false,errorOnExist:true});
-   if((await lstat(output)).size!==file.size||await digest(output)!==await digest(input))throw Error('A copied server file could not be verified.');
+   if((await lstat(output)).size!==file.size||await digest(output)!==await digest(input))throw Error('Un fichier serveur copié n’a pas pu être vérifié.');
    copied+=file.size;
   }
   await rename(scratch,destination);
@@ -177,7 +177,7 @@ async function moveCache(userDirectory,pickedFolder,{progress=()=>{}}={}){
    if(!oldBase)await unlink(previousAlias);
    else if(same(oldBase,userDirectory))await removeVerifiedCopy(previousAlias,userDirectory);
    else{
-    if(!same(await realpath(previousAlias),oldContent))throw Error('The old cache link changed.');
+    if(!same(await realpath(previousAlias),oldContent))throw Error('L’ancien lien du cache a changé.');
     if(process.platform==='win32')await rmdir(previousAlias);
     else await unlink(previousAlias);
     await removeVerifiedCopy(oldContent,oldBase);

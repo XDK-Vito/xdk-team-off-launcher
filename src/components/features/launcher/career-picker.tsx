@@ -40,7 +40,7 @@ function CareerDialog({ request, respond }: {
     } catch {
       // Keep the picker open so the player can retry.
     }
-    setError("Could not send your choice. Try again.");
+    setError("Ton choix n’a pas pu être envoyé. Réessaie.");
     setSubmitting(false);
   }
 
@@ -61,14 +61,14 @@ function CareerDialog({ request, respond }: {
             <Truck className="size-5" aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id={titleId} className="hm-title text-foreground-intense text-2xl sm:text-[1.7rem]">Choose an ETS2 career</h2>
+            <h2 id={titleId} className="hm-title text-foreground-intense text-2xl sm:text-[1.7rem]">Choisis une carrière ETS2</h2>
             <p id={descriptionId} className="text-foreground-muted mt-2 text-sm leading-relaxed">
-              Choose the career you’ll open in ETS2. Only approved optional mods enabled in that career will load.
+              Choisis la carrière que tu vas ouvrir dans ETS2. Seuls les mods optionnels autorisés et actifs dans cette carrière seront chargés.
             </p>
           </div>
           <button
             type="button"
-            aria-label="Close career picker"
+            aria-label="Fermer le choix de carrière"
             className="text-foreground-muted hover:bg-background-strong hover:text-foreground-intense focus-visible:outline-primary -mt-1 -mr-1 grid size-9 shrink-0 place-items-center rounded-lg"
             disabled={submitting}
             onClick={() => void submit(null)}
@@ -79,7 +79,7 @@ function CareerDialog({ request, respond }: {
 
         <div
           role="group"
-          aria-label="ETS2 careers"
+          aria-label="Carrières ETS2"
           className="mx-4 my-5 flex min-h-0 min-w-0 flex-col gap-2 overflow-y-auto overscroll-contain p-1 [scrollbar-gutter:stable] sm:mx-6"
         >
           {request.careers.map((career, index) => (
@@ -94,7 +94,7 @@ function CareerDialog({ request, respond }: {
               />
               <span className="min-w-0 text-sm leading-5">
                 <span dir="auto" className="text-foreground-intense block font-medium [overflow-wrap:anywhere]">{career.name}</span>
-                {career.location && <span className="text-foreground-muted mt-0.5 block text-xs">{career.location}</span>}
+                {career.location && <span className="text-foreground-muted mt-0.5 block text-xs">{career.location === "Local" ? "Sur ce PC" : career.location}</span>}
               </span>
             </label>
           ))}
@@ -103,14 +103,14 @@ function CareerDialog({ request, respond }: {
         {error && <p role="alert" className="text-error px-4 pb-3 text-sm sm:px-6">{error}</p>}
         <footer className="border-border bg-background/60 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-4 py-4 sm:px-6">
           <button type="button" className="hm-btn hm-btn-quiet focus-visible:outline-primary !min-h-10 !px-3 !text-sm disabled:opacity-50" disabled={submitting} onClick={() => void submit("shared")}>
-            Play with shared mods only
+            Jouer avec les mods du serveur seulement
           </button>
           <div className="ml-auto flex items-center gap-2">
             <button type="button" className="hm-btn hm-btn-quiet focus-visible:outline-primary !min-h-10 !px-3 !text-sm disabled:opacity-50" disabled={submitting} onClick={() => void submit(null)}>
-              Cancel
+              Annuler
             </button>
             <button type="submit" className="hm-btn focus-visible:outline-primary !min-h-10 !px-4 !text-sm disabled:opacity-50" disabled={selected < 0 || submitting}>
-              Continue
+              Continuer
             </button>
           </div>
         </footer>

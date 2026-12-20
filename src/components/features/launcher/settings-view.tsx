@@ -31,8 +31,8 @@ export function SettingsView() {
     <section className="h-full overflow-y-auto px-10 py-8">
       <div className="mx-auto grid max-w-3xl gap-5">
         <header>
-          <p className="hm-eyebrow">Settings</p>
-          <h1 className="hm-title text-3xl">Your installation</h1>
+          <p className="hm-eyebrow">Réglages</p>
+          <h1 className="hm-title text-3xl">Ton installation</h1>
         </header>
 
         {(installs.length ? installs : [null]).map((install) => {
@@ -43,10 +43,10 @@ export function SettingsView() {
               <p className="bg-background text-foreground-subtle mt-3 truncate rounded-xl px-4 py-2.5 font-mono text-xs select-text">{install?.root || t("noFolder")}</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <button type="button" className={ghost} disabled={busy} onClick={() => call("detect")}>
-                  <RefreshCw className="size-4" aria-hidden /> Scan
+                  <RefreshCw className="size-4" aria-hidden /> Rechercher
                 </button>
                 <button type="button" className={ghost} disabled={busy} onClick={() => call("chooseGame", install?.id)}>
-                  <FolderOpen className="size-4" aria-hidden /> Choose folder
+                  <FolderOpen className="size-4" aria-hidden /> Choisir le dossier
                 </button>
               </div>
             </Card>
@@ -59,43 +59,48 @@ export function SettingsView() {
             <>
               <label className="mt-3 flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={launcher.autoLauncherUpdates === true} disabled={busy} onChange={(event) => void call("autoUpdate", "autoLauncherUpdates", event.currentTarget.checked)} />
-                Automatically update the launcher
+                Mettre à jour le launcher tout seul
               </label>
               <p role="status" className="text-foreground-muted mt-2 text-sm">{updateText(launcher.update)}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {launcher.update?.status === "available" ? (
-                  <button type="button" className={ghost} onClick={() => void call("update", "download")}>Download update</button>
+                  <button type="button" className={ghost} onClick={() => void call("update", "download")}>Télécharger la mise à jour</button>
                 ) : launcher.update?.status === "ready" ? (
-                  <button type="button" className={ghost} disabled={busy || launcher.running} onClick={() => void call("update", "install")}>Install and restart</button>
+                  <button type="button" className={ghost} disabled={busy || launcher.running} onClick={() => void call("update", "install")}>Installer et redémarrer</button>
                 ) : (
-                  <button type="button" className={ghost} disabled={["checking", "downloading", "restarting"].includes(launcher.update?.status ?? "")} onClick={() => void call("update", "check")}>Check for updates</button>
+                  <button type="button" className={ghost} disabled={["checking", "downloading", "restarting"].includes(launcher.update?.status ?? "")} onClick={() => void call("update", "check")}>Chercher des mises à jour</button>
                 )}
               </div>
             </>
           ) : launcher && (
-            <p className="text-foreground-muted mt-2 text-sm">Use the Windows installer to enable automatic launcher updates.</p>
+            <p className="text-foreground-muted mt-2 text-sm">Utilise l’installateur Windows pour avoir les mises à jour auto du launcher.</p>
           )}
-          {launcher?.launcher?.releasesUrl && <button type="button" className={`${ghost} mt-3`} onClick={() => void call("openExternal", launcher.launcher!.releasesUrl!)}>GitHub Releases</button>}
+          {launcher?.launcher?.releasesUrl && <button type="button" className={`${ghost} mt-3`} onClick={() => void call("openExternal", launcher.launcher!.releasesUrl!)}>Versions sur GitHub</button>}
         </Card>
 
         <ServersCard />
         <ServerStorageCard />
 
-        <Card title="Account">
+        <Card title="Compte">
           <div className="mt-3 flex items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-4">
               <Avatar name={me?.user.name ?? ""} src={me?.user.avatar} size="lg" />
               <div className="min-w-0">
-                <p className="hm-eyebrow !text-[0.62rem]">In-game name</p>
+                <p className="hm-eyebrow !text-[0.62rem]">Pseudo en jeu</p>
                 <p className="text-foreground-intense truncate text-xl font-semibold">{me?.user.gameName ?? "…"}</p>
-                <p className="text-foreground-muted text-sm">{me?.user.signedIn ? "Signed in with Steam" : "Not signed in."}</p>
+                <p className="text-foreground-muted text-sm">{me?.user.signedIn ? "Connecté avec Steam" : "Non connecté."}</p>
               </div>
             </div>
             <div className="w-36 shrink-0">
               <LogoutButton className="border-border-strong border" />
             </div>
           </div>
-          <p className="text-foreground-subtle mt-4 text-xs">Your in-game name comes from your Steam profile. Nothing to type or import.</p>
+          <p className="text-foreground-subtle mt-4 text-xs">Ton pseudo en jeu vient de ton profil Steam. Rien à taper.</p>
+        </Card>
+
+        <Card title="À propos">
+          <p className="text-foreground-intense mt-1 text-sm font-semibold">XDK TEAM OFF{launcher?.launcher?.version ? ` · version ${launcher.launcher.version}` : ""}</p>
+          <p className="text-foreground-muted mt-1 text-sm">Créé avec HeavyMP - https://heavymp.com</p>
         </Card>
       </div>
     </section>
@@ -124,24 +129,24 @@ function ServersCard() {
 
   const input = "border-border bg-background focus:border-primary h-10 w-full rounded-xl border px-3 text-sm outline-none select-text";
   return (
-    <Card title="Servers">
-      <p className="text-foreground-muted mt-1 text-sm">Add each server by its own address, including its port. Use HTTPS for online servers or an address like http://127.0.0.1:30007 for a server on this PC.</p>
+    <Card title="Serveurs">
+      <p className="text-foreground-muted mt-1 text-sm">Ajoute chaque serveur avec son adresse et son port. Utilise HTTPS pour un serveur en ligne, ou une adresse comme http://127.0.0.1:30007 pour un serveur sur ce PC.</p>
       <ul className="mt-4 grid gap-2">
         {settings?.extraServers.map((item) => (
           <li key={item.address} className="border-border bg-background flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm">
             <span className="min-w-0 truncate">{item.name ? `${item.name} · ` : ""}<span className="text-foreground-subtle font-mono text-xs">{item.address}</span></span>
-            <button type="button" aria-label="Remove" className="text-foreground-subtle hover:text-error" onClick={() => save(settings.extraServers.filter((entry) => entry.address !== item.address), "Server removed.")}>
+            <button type="button" aria-label="Retirer" className="text-foreground-subtle hover:text-error" onClick={() => save(settings.extraServers.filter((entry) => entry.address !== item.address), "Serveur retiré.")}>
               <Trash2 className="size-4" aria-hidden />
             </button>
           </li>
         ))}
-        {settings && settings.extraServers.length === 0 && <li className="text-foreground-subtle text-sm">No server yet.</li>}
+        {settings && settings.extraServers.length === 0 && <li className="text-foreground-subtle text-sm">Aucun serveur pour l’instant.</li>}
       </ul>
       <div className="mt-3 flex flex-wrap gap-2">
-        <input className={`${input} sm:flex-1`} value={address} onChange={(event) => setAddress(event.target.value)} placeholder="https://my-server.example.com" aria-label="Server address" spellCheck={false} />
-        <input className={`${input} sm:w-44`} value={name} onChange={(event) => setName(event.target.value)} placeholder="Name (optional)" aria-label="Server name" maxLength={40} />
-        <button type="button" className={ghost} disabled={!settings || !address.trim()} onClick={async () => { await save([...(settings?.extraServers ?? []), { address, name }], "Server added."); setAddress(""); setName(""); }}>
-          <Plus className="size-4" aria-hidden /> Add
+        <input className={`${input} sm:flex-1`} value={address} onChange={(event) => setAddress(event.target.value)} placeholder="https://mon-serveur.exemple.com" aria-label="Adresse du serveur" spellCheck={false} />
+        <input className={`${input} sm:w-44`} value={name} onChange={(event) => setName(event.target.value)} placeholder="Nom (facultatif)" aria-label="Nom du serveur" maxLength={40} />
+        <button type="button" className={ghost} disabled={!settings || !address.trim()} onClick={async () => { await save([...(settings?.extraServers ?? []), { address, name }], "Serveur ajouté."); setAddress(""); setName(""); }}>
+          <Plus className="size-4" aria-hidden /> Ajouter
         </button>
       </div>
     </Card>
@@ -169,18 +174,18 @@ function ServerStorageCard() {
     if ((await call("removeCachedFile", serverId)).ok) void reloadBrowser();
   };
   return (
-    <Card title="Server storage">
-      <p className="text-foreground-muted mt-1 text-sm">All downloaded server files use this location.</p>
+    <Card title="Fichiers des serveurs">
+      <p className="text-foreground-muted mt-1 text-sm">Tous les fichiers téléchargés des serveurs vont ici.</p>
       <label className="mt-3 flex items-center gap-2 text-sm">
         <input type="checkbox" checked={launcher?.autoServerUpdates === true} disabled={locked || !launcher} onChange={(event) => void call("autoUpdate", "autoServerUpdates", event.currentTarget.checked)} />
-        Automatically update files for the selected server
+        Mettre à jour tout seul les fichiers du serveur choisi
       </label>
-      <p className="bg-background text-foreground-subtle mt-3 break-all rounded-xl px-4 py-2.5 font-mono text-xs select-text">{path || "Checking cache location…"}</p>
+      <p className="bg-background text-foreground-subtle mt-3 break-all rounded-xl px-4 py-2.5 font-mono text-xs select-text">{path || "Recherche du dossier du cache…"}</p>
       <button type="button" className={`${ghost} mt-3`} disabled={locked} onClick={() => void move()}>
-        <FolderOpen className="size-4" aria-hidden /> Choose cache folder
+        <FolderOpen className="size-4" aria-hidden /> Choisir le dossier du cache
       </button>
-      {launcher?.running && <p className="mt-2 text-xs text-foreground-muted">Close ETS2 to move or uninstall cached files.</p>}
-      {launcher?.busy && launcher.phase?.startsWith("Moving server cache") && <p role="status" className="mt-2 text-sm">{launcher.phase}</p>}
+      {launcher?.running && <p className="mt-2 text-xs text-foreground-muted">Ferme ETS2 pour déplacer ou désinstaller les fichiers.</p>}
+      {launcher?.busy && launcher.phase?.startsWith("Déplacement du cache") && <p role="status" className="mt-2 text-sm">{launcher.phase}</p>}
       <ul className="mt-4 grid gap-2">
         {browser.map((server) => (
           <li key={server.id} className="border-border bg-background flex flex-wrap items-center gap-3 rounded-xl border px-3 py-2">
@@ -188,10 +193,10 @@ function ServerStorageCard() {
               <span className="text-foreground-intense block truncate text-sm font-semibold">{server.name}</span>
               <span className="text-foreground-muted font-mono text-xs">{server.id}</span>
             </div>
-            <button type="button" className={ghost} onClick={() => void call("openCache", server.id)}>Open folder</button>
-            <button type="button" className={ghost} onClick={() => setActive(server)}>View files</button>
+            <button type="button" className={ghost} onClick={() => void call("openCache", server.id)}>Ouvrir le dossier</button>
+            <button type="button" className={ghost} onClick={() => setActive(server)}>Voir les fichiers</button>
             <button type="button" className={`${ghost} !text-error`} disabled={locked || !server.cachedFileCount} onClick={() => void uninstall(server.id)}>
-              <Trash2 className="size-4" aria-hidden /> Uninstall
+              <Trash2 className="size-4" aria-hidden /> Désinstaller
             </button>
           </li>
         ))}
@@ -210,7 +215,7 @@ function CacheDialog({ server, onClose }: { server: Srv; onClose: () => void }) 
   useEffect(() => {
     dialog.current?.showModal();
     let mounted = true;
-    bridge?.cachedFiles(server.id).then((value) => { if (mounted) setFiles(value); }).catch(() => { if (mounted) setError("Could not read the server cache."); });
+    bridge?.cachedFiles(server.id).then((value) => { if (mounted) setFiles(value); }).catch(() => { if (mounted) setError("Impossible de lire le cache du serveur."); });
     return () => { mounted = false; };
   }, [bridge, server.id]);
   const remove = async (file: CachedServerFile) => {
@@ -221,32 +226,32 @@ function CacheDialog({ server, onClose }: { server: Srv; onClose: () => void }) 
         setFiles(await bridge.cachedFiles(server.id));
         void reloadBrowser();
       }
-    } catch { setError("Could not refresh the server cache."); }
+    } catch { setError("Impossible d’actualiser le cache du serveur."); }
     finally { setPending(false); }
   };
   return (
     <dialog ref={dialog} onClose={onClose} aria-labelledby="cache-heading" className="border-border bg-background text-foreground m-auto w-[min(42rem,calc(100vw-2rem))] rounded-2xl border p-5 shadow-2xl backdrop:bg-black/60">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="cache-heading" className="text-foreground-intense text-lg font-semibold">Cached files · {server.name}</h2>
-        <button type="button" aria-label="Close cached files" className="hm-btn hm-btn-quiet !min-h-9 !px-2" onClick={() => dialog.current?.close()}><X className="size-4" aria-hidden /></button>
+        <h2 id="cache-heading" className="text-foreground-intense text-lg font-semibold">Fichiers en cache · {server.name}</h2>
+        <button type="button" aria-label="Fermer les fichiers en cache" className="hm-btn hm-btn-quiet !min-h-9 !px-2" onClick={() => dialog.current?.close()}><X className="size-4" aria-hidden /></button>
       </div>
       <div className="mt-3 flex items-center gap-3">
-        <button type="button" className="hm-btn hm-btn-quiet !min-h-9 !px-3" onClick={() => void call("openCache", server.id)}><FolderOpen className="size-4" aria-hidden /> Open cache folder</button>
+        <button type="button" className="hm-btn hm-btn-quiet !min-h-9 !px-3" onClick={() => void call("openCache", server.id)}><FolderOpen className="size-4" aria-hidden /> Ouvrir le dossier du cache</button>
       </div>
       {error && <p className="mt-3 text-sm text-error" role="alert">{error}</p>}
-      {!error && !files && <p className="mt-3 text-sm text-foreground-muted">Checking cached files…</p>}
-      {files?.length === 0 && <p className="mt-3 text-sm text-foreground-muted">No cached files for this server yet.</p>}
+      {!error && !files && <p className="mt-3 text-sm text-foreground-muted">Vérification des fichiers…</p>}
+      {files?.length === 0 && <p className="mt-3 text-sm text-foreground-muted">Aucun fichier en cache pour ce serveur.</p>}
       {!!files?.length && (
         <ul className="mt-3 grid max-h-[55vh] gap-2 overflow-y-auto">
           {files.map((file) => (
             <li key={file.name} className="border-border bg-background-muted flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-sm">
               <span className="min-w-0 flex-1">
                 <span className="block truncate" title={file.name}>{file.name}</span>
-                <span className="text-foreground-muted text-xs">{file.cached ? fileSize(file.size) : "Missing from cache"}</span>
+                <span className="text-foreground-muted text-xs">{file.cached ? fileSize(file.size) : "Absent du cache"}</span>
               </span>
               {file.cached && <>
-                <button type="button" className="hm-btn hm-btn-quiet !min-h-9 !px-2" onClick={() => void call("openCache", server.id, file.sha256)}>Show in Explorer</button>
-                <button type="button" className="hm-btn hm-btn-quiet !min-h-9 !px-2 !text-error" aria-label={`Remove ${file.name} from cache`} title={launcher?.running ? "Close ETS2 to remove files" : "Remove cached file"} disabled={pending || launcher?.running || launcher?.busy} onClick={() => void remove(file)}><Trash2 className="size-4" aria-hidden /></button>
+                <button type="button" className="hm-btn hm-btn-quiet !min-h-9 !px-2" onClick={() => void call("openCache", server.id, file.sha256)}>Voir dans l’Explorateur</button>
+                <button type="button" className="hm-btn hm-btn-quiet !min-h-9 !px-2 !text-error" aria-label={`Retirer ${file.name} du cache`} title={launcher?.running ? "Ferme ETS2 pour retirer des fichiers" : "Retirer le fichier"} disabled={pending || launcher?.running || launcher?.busy} onClick={() => void remove(file)}><Trash2 className="size-4" aria-hidden /></button>
               </>}
             </li>
           ))}

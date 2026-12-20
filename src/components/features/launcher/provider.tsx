@@ -277,10 +277,10 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
     if (state.account && state.account.betaAccess === false) return { disabled: true, label: t("play"), hint: t("betaRequired"), beta: true };
     if (state.busy) {
       const stage = content?.stage;
-      if (stage === "checking") return { disabled: true, label: "Checking files", busy: true };
+      if (stage === "checking") return { disabled: true, label: "Vérification…", busy: true };
       if (content?.stage === "downloading" || content?.stage === "verifying") {
         const percent = Math.floor(content.receivedBytes / content.totalBytes * 100);
-        return { disabled: true, label: `${stage === "downloading" ? "Downloading" : "Verifying"} ${percent}%`, busy: true };
+        return { disabled: true, label: `${stage === "downloading" ? "Téléchargement" : "Vérification"} ${percent}%`, busy: true };
       }
       return { disabled: true, label: t("launching"), hint: state.phase, busy: true };
     }
@@ -295,12 +295,12 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
     const theirs = gameVersion(selected?.gameVersion);
     if (selected && selected.game !== "ATS" && mine && theirs && mine !== theirs) return { disabled: true, label: t("play"), hint: t("versionMismatch", mine, theirs), danger: true };
     if (selected?.online === false) return { disabled: true, label: t("play"), hint: t("offlineHint"), retry: true };
-    if (bridge?.prepareServer && !selected && state.config?.serverId === selectedId) return { disabled: true, label: "Checking server", busy: true };
+    if (bridge?.prepareServer && !selected && state.config?.serverId === selectedId) return { disabled: true, label: "Vérification…", busy: true };
     if (bridge?.prepareServer && selected?.online && state.config?.serverId === selected.id && !selecting) {
-      if (content?.stage === "required") return { disabled: false, label: "Update", prepare: "download", hint: state.error, danger: Boolean(state.error) };
-      if (content?.stage === "failed") return { disabled: false, label: "Check server files", prepare: "check", hint: state.error, danger: Boolean(state.error) };
+      if (content?.stage === "required") return { disabled: false, label: "Télécharger", prepare: "download", hint: state.error, danger: Boolean(state.error) };
+      if (content?.stage === "failed") return { disabled: false, label: "Vérifier", prepare: "check", hint: state.error, danger: Boolean(state.error) };
       if (!content || content.revision !== (selected.contentRevision ?? null) || !["ready", "empty"].includes(content.stage)) {
-        return { disabled: true, label: "Checking files", busy: true };
+        return { disabled: true, label: "Vérification…", busy: true };
       }
     }
     // Play only exists once the player is AUTHENTICATED on the server: a click too early used to start ETS2 solo.

@@ -1,9 +1,10 @@
 {
-  "name": "heavymp-launcher",
+  "name": "xdk-team-off-launcher",
+  "productName": "XDK TEAM OFF",
   "version": "1.0.9",
   "private": true,
-  "description": "HeavyMP launcher for Euro Truck Simulator 2: open-source Electron application (Steam sign-in, community servers).",
-  "author": "HeavyMP.com (Farbound Studios) <https://farboundstudios.com>",
+  "description": "Lanceur XDK TEAM OFF pour Euro Truck Simulator 2 (multijoueur, suivi des livraisons). Créé avec HeavyMP - https://heavymp.com",
+  "author": "XDK TEAM OFF",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "main": "electron/bootstrap.cjs",
@@ -11,8 +12,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "node scripts/sync-payload.mjs && node scripts/dev.mjs",
-    "build": "node scripts/sync-payload.mjs && vite build",
+    "dev": "node scripts/dev.mjs",
+    "build": "vite build",
     "start": "npm run build && electron .",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.mjs",
@@ -23,6 +24,7 @@
   },
   "dependencies": {
     "@appica/ui-react": "1.2.0",
+    "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.2.0",
     "@fontsource/exo-2": "^5.2.0",
     "@fontsource/inter": "^5.2.0",

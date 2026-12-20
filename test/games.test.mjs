@@ -18,7 +18,7 @@ const discover = body => discoverCommunityServer('http://127.0.0.1:30507', {
 test('a server without a game field is an ETS2 server; a game id must be well formed', async () => {
   assert.equal((await discover(description())).game, 'ets2');
   assert.equal((await discover(description({ game: 'ats' }))).game, 'ats');
-  await assert.rejects(discover(description({ game: 'Not A Game!' })), /Invalid or incompatible/);
+  await assert.rejects(discover(description({ game: 'Not A Game!' })), /invalide ou pas compatible/);
 });
 
 test('the server list labels each server with its game', async () => {
@@ -29,6 +29,6 @@ test('the server list labels each server with its game', async () => {
 
 test('game detection is driven by the game list', async () => {
   assert.equal(GAMES.ats.executable, 'amtrucks.exe');
-  await assert.rejects(inspectGame('C:\\', null, 'farming'), /Unknown game/);
-  await assert.rejects(detectGames(undefined, { running: false }, null, 'farming'), /Unknown game/);
+  await assert.rejects(inspectGame('C:\\', null, 'farming'), /Jeu inconnu/);
+  await assert.rejects(detectGames(undefined, { running: false }, null, 'farming'), /Jeu inconnu/);
 });

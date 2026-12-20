@@ -15,25 +15,25 @@ const serverPattern=/^[a-z0-9_-]{1,32}$/;
 const digestPattern=/^[a-f0-9]{64}$/;
 
 async function regularDirectory(path){
- try{const s=await lstat(path);if(s.isSymbolicLink()||!s.isDirectory())throw Error('Invalid content directory.');}
+ try{const s=await lstat(path);if(s.isSymbolicLink()||!s.isDirectory())throw Error('Dossier de contenu invalide.');}
  catch(e){if(e.code!=='ENOENT')throw e;await mkdir(path);}
 }
 async function isDirectory(path){
  try{
   const info=await lstat(path);
-  if(!info.isDirectory()||info.isSymbolicLink())throw Error('Invalid cache directory.');
+  if(!info.isDirectory()||info.isSymbolicLink())throw Error('Dossier de cache invalide.');
   return true;
  }catch(e){if(e.code==='ENOENT')return false;throw e;}
 }
 async function readCacheJson(path,limit){
  try{
   const info=await lstat(path);
-  if(!info.isFile()||info.isSymbolicLink()||info.size>limit)throw Error('Invalid server cache file.');
+  if(!info.isFile()||info.isSymbolicLink()||info.size>limit)throw Error('Fichier de cache serveur invalide.');
   return JSON.parse(await readFile(path,'utf8'));
  }catch(e){if(e.code==='ENOENT')return null;throw e;}
 }
 function serverPaths(directory,serverId){
- if(!serverPattern.test(serverId??''))throw Error('Invalid content server.');
+ if(!serverPattern.test(serverId??''))throw Error('Serveur de contenu invalide.');
  const root=resolve(directory,'content'),servers=join(root,'servers'),server=join(servers,serverId);
  return {root,servers,server};
 }
@@ -44,11 +44,11 @@ async function readCacheState(directory,serverId){
  const current=await readCacheJson(pointer,64*1024);
  if(!current)return null;
  const removed=current.removed??[];
- if(current.schema!==CONTENT_SCHEMA||!digestPattern.test(current.revision??'')||!Array.isArray(removed)||removed.length>256||removed.some(value=>!digestPattern.test(value)))throw Error('Invalid server cache revision.');
+ if(current.schema!==CONTENT_SCHEMA||!digestPattern.test(current.revision??'')||!Array.isArray(removed)||removed.length>256||removed.some(value=>!digestPattern.test(value)))throw Error('Version du cache serveur invalide.');
  const revisions=join(server,'revisions'),folder=join(revisions,current.revision);
- if(!await isDirectory(revisions)||!await isDirectory(folder))throw Error('Server cache revision is missing.');
+ if(!await isDirectory(revisions)||!await isDirectory(folder))throw Error('Version du cache serveur manquante.');
  const catalog=await readCacheJson(join(folder,'manifest.json'),256*1024);
- if(catalog?.serverId!==serverId||catalog.revision!==current.revision)throw Error('Server cache revision does not match the manifest.');
+ if(catalog?.serverId!==serverId||catalog.revision!==current.revision)throw Error('La version du cache serveur ne correspond pas à la liste des fichiers.');
  validateContentCatalogIdentity(catalog);
  return {root,servers,server,pointer,folder,catalog,removed:new Set(removed)};
 }
@@ -91,7 +91,7 @@ async function cleanSupersededFiles(directory,serverId,previous,catalog){
 }
 
 export async function stageServerContent(plan,{serverId,...options}){
- if(!serverPattern.test(serverId??''))throw Error('Invalid content server.');
+ if(!serverPattern.test(serverId??''))throw Error('Serveur de contenu invalide.');
  const previous=plan?await readCacheState(options.directory,serverId):null;
  const content=await prepareContentObjects(plan,{...options,removed:[...(previous?.removed??[])]});if(!content)return null;
  const servers=join(content.root,'servers');await regularDirectory(servers);
@@ -142,7 +142,7 @@ export async function serverCacheFile(directory,serverId,digest){
 export async function removeServerCacheFile(directory,serverId,digest){
  const state=await readCacheState(directory,serverId);
  const file=state?.catalog.packages.find(item=>item.sha256===digest);
- if(!file)throw Error('This file is not in the server cache.');
+ if(!file)throw Error('Ce fichier n’est pas dans le cache du serveur.');
  const path=state.removed.has(digest)?null:await cachedObject(state.root,file);
  if(!path)return {keptShared:false};
  let keptShared=false;
@@ -162,21 +162,21 @@ export async function removeServerCacheFile(directory,serverId,digest){
 
 export async function verifyContentCatalog(root,catalog){
  if(!catalog||catalog.schema!==CONTENT_SCHEMA||!serverPattern.test(catalog.serverId??'')||!digestPattern.test(catalog.revision??'')||
-    !Array.isArray(catalog.packages)||!catalog.packages.length||catalog.packages.length>256)throw Error('Invalid content catalogue.');
+    !Array.isArray(catalog.packages)||!catalog.packages.length||catalog.packages.length>256)throw Error('Catalogue de contenu invalide.');
  validateContentCatalogIdentity(catalog);
  const canonical=await realpath(root),objects=join(canonical,'objects');
  if((await lstat(objects)).isSymbolicLink())throw Error('Le magasin de contenu contient un lien inattendu.');
  const files=[];
  for(const [order,p] of catalog.packages.entries()){
-  if(p.order!==order||!digestPattern.test(p.sha256??'')||p.object!=='objects/'+p.sha256+'.scs'||!Number.isSafeInteger(p.size)||p.size<22||p.size>8*1024**3)throw Error('Invalid catalogue package.');
+  if(p.order!==order||!digestPattern.test(p.sha256??'')||p.object!=='objects/'+p.sha256+'.scs'||!Number.isSafeInteger(p.size)||p.size<22||p.size>8*1024**3)throw Error('Paquet du catalogue invalide.');
   const path=join(canonical,'objects',p.sha256+'.scs'),info=await lstat(path);
-  if(info.isSymbolicLink()||!info.isFile()||info.size!==p.size)throw Error('Invalid content object.');
+  if(info.isSymbolicLink()||!info.isFile()||info.size!==p.size)throw Error('Objet de contenu invalide.');
   const actual=await realpath(path),rel=relative(canonical,actual);
   if(isAbsolute(rel)||rel==='..'||rel.startsWith('..\\')||rel.startsWith('../'))throw Error('Objet hors du magasin de contenu.');
   const file=await open(actual,'r');
   try{
    const h=createHash('sha256');for await(const chunk of file.createReadStream({autoClose:false}))h.update(chunk);
-   if(h.digest('hex')!==p.sha256)throw Error('Content checksum mismatch.');
+   if(h.digest('hex')!==p.sha256)throw Error('Fichier de contenu abîmé (vérification échouée).');
   }finally{await file.close();}
   files.push({order,name:p.name,path:actual,sha256:p.sha256,size:p.size});
  }
@@ -185,7 +185,7 @@ export async function verifyContentCatalog(root,catalog){
 
 export function contentAdapter(executableSha256){
  const adapter=CONTENT_ADAPTERS[executableSha256];
- if(!adapter)throw Error('The launcher does not recognise this ETS2 executable. Mods and profiles were left untouched.');
+ if(!adapter)throw Error('Le launcher ne reconnaît pas ce fichier .exe d’ETS2. Tes mods et profils n’ont pas été touchés.');
  return adapter;
 }
 
@@ -200,19 +200,19 @@ export function verifyContentReceipt(receipt,request,{now=Date.now()}={}){
     receipt.schema!==CONTENT_SCHEMA||receipt.pid!==request.pid||receipt.processCreated!==request.processCreated||receipt.nonce!==request.nonce||
     receipt.revision!==request.revision||receipt.status!=='mounted'||receipt.personalModsBlocked!==true||receipt.workshopBlocked!==true||
     !Array.isArray(receipt.mounted)||receipt.mounted.length!==request.packages.length||
-    receipt.mounted.some((p,i)=>p.order!==i||p.sha256!==request.packages[i].sha256))throw Error('Missing or invalid native content confirmation.');
+    receipt.mounted.some((p,i)=>p.order!==i||p.sha256!==request.packages[i].sha256))throw Error('Confirmation du jeu manquante ou invalide.');
  return true;
 }
 
 export async function readServerContent(directory,serverId){
- if(!serverPattern.test(serverId??''))throw Error('Invalid content server.');
+ if(!serverPattern.test(serverId??''))throw Error('Serveur de contenu invalide.');
  const root=resolve(directory,'content'),servers=join(root,'servers'),server=join(servers,serverId),revisions=join(server,'revisions');
- for(const p of [root,servers,server,revisions]){const s=await lstat(p);if(s.isSymbolicLink()||!s.isDirectory())throw Error('Invalid catalogue directory.');}
+ for(const p of [root,servers,server,revisions]){const s=await lstat(p);if(s.isSymbolicLink()||!s.isDirectory())throw Error('Dossier du catalogue invalide.');}
  const current=JSON.parse(await readFile(join(server,'current.json'),'utf8'));
- if(current.schema!==CONTENT_SCHEMA||!digestPattern.test(current.revision??''))throw Error('Invalid installed revision.');
- const revision=join(revisions,current.revision);if((await lstat(revision)).isSymbolicLink())throw Error('Invalid revision directory.');
+ if(current.schema!==CONTENT_SCHEMA||!digestPattern.test(current.revision??''))throw Error('Version installée invalide.');
+ const revision=join(revisions,current.revision);if((await lstat(revision)).isSymbolicLink())throw Error('Dossier de version invalide.');
  const catalog=JSON.parse(await readFile(join(revision,'manifest.json'),'utf8'));
- if(catalog.serverId!==serverId||catalog.revision!==current.revision)throw Error('Catalogue does not match the installed revision.');
+ if(catalog.serverId!==serverId||catalog.revision!==current.revision)throw Error('Le catalogue ne correspond pas à la version installée.');
  const files=await verifyContentCatalog(root,catalog);
  return {root,catalog,files};
 }

@@ -3,13 +3,13 @@ import test from 'node:test';
 import { createTrust, parseDeepLink, scrubAddress } from '../electron/config.mjs';
 
 test('parseDeepLink accepte seulement le choix de serveur', () => {
-  assert.equal(parseDeepLink('heavymp://server-connect/direct-ab12cd34ef56'), '/?connect=direct-ab12cd34ef56');
-  assert.equal(parseDeepLink('heavymp://server-connect/EU1!'), null);
-  assert.equal(parseDeepLink('heavymp://auth?code=' + 'A'.repeat(43)), null);
-  assert.equal(parseDeepLink('heavymp://evil/anything'), null);
+  assert.equal(parseDeepLink('xdkteam://server-connect/direct-ab12cd34ef56'), '/?connect=direct-ab12cd34ef56');
+  assert.equal(parseDeepLink('xdkteam://server-connect/EU1!'), null);
+  assert.equal(parseDeepLink('xdkteam://auth?code=' + 'A'.repeat(43)), null);
+  assert.equal(parseDeepLink('xdkteam://evil/anything'), null);
   assert.equal(parseDeepLink('https://exemple.fr/server-connect/eu1'), null);
-  assert.equal(parseDeepLink('heavymp://user:pw@server-connect/eu1'), null);
-  assert.equal(parseDeepLink('heavymp://server-connect:99/eu1'), null);
+  assert.equal(parseDeepLink('xdkteam://user:pw@server-connect/eu1'), null);
+  assert.equal(parseDeepLink('xdkteam://server-connect:99/eu1'), null);
 });
 
 test('createTrust : seule l\'interface embarquée (ou le serveur Vite) peut appeler le launcher', () => {
@@ -26,8 +26,8 @@ test('createTrust : seule l\'interface embarquée (ou le serveur Vite) peut appe
 });
 
 test('scrubAddress retire les adresses de serveur des messages', () => {
-  assert.equal(scrubAddress('connect ECONNREFUSED 1.2.3.4:443', null), 'connect ECONNREFUSED the server');
-  assert.equal(scrubAddress('échec wss://eu1.exemple.fr/ws', null), 'échec the server');
-  assert.equal(scrubAddress('Impossible de joindre eu1.exemple.fr', 'eu1.exemple.fr'), 'Impossible de joindre the server');
+  assert.equal(scrubAddress('connect ECONNREFUSED 1.2.3.4:443', null), 'connect ECONNREFUSED le serveur');
+  assert.equal(scrubAddress('échec wss://eu1.exemple.fr/ws', null), 'échec le serveur');
+  assert.equal(scrubAddress('Impossible de joindre eu1.exemple.fr', 'eu1.exemple.fr'), 'Impossible de joindre le serveur');
   assert.equal(scrubAddress('Version 1.62.1.0', null), 'Version 1.62.1.0');
 });

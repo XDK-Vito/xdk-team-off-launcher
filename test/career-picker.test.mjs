@@ -8,7 +8,7 @@ test('the launcher accepts only an available career or an explicit shared-only o
   const response = picker.request(careers, 1);
   const { token } = picker.current();
   assert.deepEqual(picker.current(), { token, careers, preferredIndex: 1 });
-  assert.throws(() => picker.request(careers, 0), /already open/);
+  assert.throws(() => picker.request(careers, 0), /déjà ouvert/);
   assert.equal(picker.answer('old request', 0), false);
   assert.equal(picker.answer(token, '0'), false);
   assert.equal(picker.answer(token, -1), false);

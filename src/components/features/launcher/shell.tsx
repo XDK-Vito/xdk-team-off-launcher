@@ -33,8 +33,8 @@ export function LauncherShell({ children }: { children: ReactNode }) {
 
 // ── Top bar: logo, the three screens as a menu, the account ────────────────────────────────────────────────────
 const NAV = [
-  { href: "", label: "Servers" },
-  { href: "/settings", label: "Settings" },
+  { href: "", label: "Serveurs" },
+  { href: "/settings", label: "Réglages" },
 ] as const;
 
 const condensed = "font-[family-name:var(--font-condensed)]";
@@ -49,17 +49,17 @@ function TopBar() {
 
   return (
     <header className="hm-drag border-border bg-background relative z-30 flex h-[4.5rem] shrink-0 items-center border-b px-7">
-      <Link href={base || "/"} className="hm-nodrag flex items-center gap-3" aria-label="HeavyMP Launcher">
-        <span className="hm-title text-2xl">HeavyMP</span>
+      <Link href={base || "/"} className="hm-nodrag flex items-center gap-3" aria-label="XDK TEAM OFF">
+        <span className="hm-title text-2xl">XDK TEAM OFF</span>
         {launcher?.launcher?.version && <span className="text-foreground-muted text-xs">v{launcher.launcher.version}</span>}
         {phase && phase !== "release" && (
           <span className="border-primary/60 text-primary rounded-md border px-1.5 py-0.5 text-[0.6rem] font-bold tracking-[0.18em] uppercase">
-            {phase === "private_beta" ? "Closed beta" : "Beta"}
+            {phase === "private_beta" ? "Bêta fermée" : "Bêta"}
           </span>
         )}
       </Link>
 
-      <nav aria-label="Main navigation" className="hm-nodrag absolute left-1/2 flex h-full -translate-x-1/2 items-stretch gap-10">
+      <nav aria-label="Navigation principale" className="hm-nodrag absolute left-1/2 flex h-full -translate-x-1/2 items-stretch gap-10">
         {NAV.map(({ href, label }) => {
           const active = href === "" ? here === "" || here === "/" || here.startsWith("/server/") : here.startsWith(href);
           return (
@@ -91,13 +91,13 @@ function TopBar() {
         <UserMenu />
         {bridge && (
           <div className="border-border flex border-l pl-3">
-            <button type="button" className={win} aria-label="Minimize" onClick={() => call("windowControl", "minimize")}>
+            <button type="button" className={win} aria-label="Réduire" onClick={() => call("windowControl", "minimize")}>
               <Minus className="size-4" aria-hidden />
             </button>
-            <button type="button" className={win} aria-label="Maximize" onClick={() => call("windowControl", "toggleMaximize")}>
+            <button type="button" className={win} aria-label="Agrandir" onClick={() => call("windowControl", "toggleMaximize")}>
               <Square className="size-3" aria-hidden />
             </button>
-            <button type="button" className={cx(win, "hover:!bg-error/80 hover:!text-white")} aria-label="Close" onClick={() => call("windowControl", "close")}>
+            <button type="button" className={cx(win, "hover:!bg-error/80 hover:!text-white")} aria-label="Fermer" onClick={() => call("windowControl", "close")}>
               <X className="size-4" aria-hidden />
             </button>
           </div>
@@ -134,14 +134,14 @@ function UserMenu() {
         <span className="min-w-0">
           <span className={cx("block max-w-48 truncate text-lg leading-none font-bold tracking-wide text-white uppercase", condensed)}>{name || "…"}</span>
           <span className={cx("mt-1 block text-xs leading-none tracking-[0.16em] uppercase", condensed)} style={{ color: rank?.color ?? "var(--foreground-muted)" }}>
-            {rank?.name ?? "Driver"}
+            {rank?.name ?? "Chauffeur"}
           </span>
         </span>
         <Avatar name={name} src={me?.user.avatar} />
       </button>
       {open && (
         <div role="menu" className="border-border bg-background-muted absolute top-full right-0 z-40 mt-3 w-60 rounded-xl border p-2 shadow-2xl">
-          <p className="text-foreground-subtle px-3 pt-1 pb-2 text-xs">{me?.user.signedIn ? "Signed in with Steam" : "Not signed in"}</p>
+          <p className="text-foreground-subtle px-3 pt-1 pb-2 text-xs">{me?.user.signedIn ? "Connecté avec Steam" : "Non connecté"}</p>
           <LogoutButton />
         </div>
       )}
@@ -162,7 +162,7 @@ export function LogoutButton({ className }: { className?: string }) {
       }}
       className={cx("text-foreground-muted hover:text-foreground-intense flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition hover:bg-white/8", className)}
     >
-      <LogOut className="size-4.5" aria-hidden /> Sign out
+      <LogOut className="size-4.5" aria-hidden /> Déconnexion
     </button>
   );
 }
@@ -190,7 +190,7 @@ export function updateText(update: NonNullable<ReturnType<typeof useLauncher>["l
     case "ready": return t("updReady", update.version);
     case "restarting": return t("updRestarting", update.version);
     case "uptodate": return t("updUpToDate");
-    case "error": return "Could not update the launcher. Check your connection and try again.";
+    case "error": return "Mise à jour du launcher impossible. Vérifie ta connexion et réessaie.";
     default: return t("updNever");
   }
 }
@@ -239,7 +239,7 @@ function Blocker() {
   return (
     <div role="alertdialog" aria-modal="true" aria-labelledby="blocker-title" className="bg-background/95 absolute inset-0 z-[60] grid place-items-center p-6 backdrop-blur-md">
       <div className="border-border bg-background-muted w-[min(30rem,100%)] rounded-3xl border p-8 text-center">
-        <p className="hm-title text-3xl">HeavyMP</p>
+        <p className="hm-title text-3xl">XDK TEAM OFF</p>
         <h2 id="blocker-title" className="hm-title mt-5 text-2xl">{t("blockUpdateTitle")}</h2>
         <p className="text-foreground-muted mt-2 text-sm">{t("blockUpdateText", required.minVersion || "—")}</p>
         {progress !== null && (

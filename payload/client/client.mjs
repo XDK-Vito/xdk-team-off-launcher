@@ -35,9 +35,9 @@ import {createPhoneServices,parseNotify} from './phone-services.mjs';
 import {createPhoneTransport} from './phone-network.mjs';
 
 export async function createClient(config) {
-  if (!cleanName(config.name) || typeof config.host !== 'string' || !config.host.length) throw new Error('Invalid name or host');
+  if (!cleanName(config.name) || typeof config.host !== 'string' || !config.host.length) throw new Error('Pseudo ou adresse invalide');
   if (config.plaintext && !isLoopback(config.host)) throw new Error('Le mode local sans TLS ne peut pas joindre un VPS');
-  if (config.localWebsocket && !(isLoopback(config.host) || config.host === 'localhost')) throw new Error('Plain WebSocket is limited to localhost.');
+  if (config.localWebsocket && !(isLoopback(config.host) || config.host === 'localhost')) throw new Error('Le WebSocket sans chiffrement est réservé au PC local.');
   const serverPort = port(config.port, config.plaintext ? 4443 : 443);
   const telemetryPort = port(config.telemetryPort, 34061, true);
   const identity=await playerIdentity(config.identityDirectory,config.name);
@@ -72,7 +72,7 @@ export async function createClient(config) {
   const dispatchNotify=n=>{phoneNotifications.push({...n,message:n.text});if(phoneNotifications.length>50)phoneNotifications.shift();};
   const dispatchTransport=createDispatchTransport({send:message=>send(socket,message),isConnected:()=>welcomed&&worldReady(),notify:dispatchNotify});
   const dispatchLocalData=()=>({connected:status.connected,telemetry:status.telemetry,speedKmh:latest?Math.abs(latest.speed)*3.6:null,vehicle:latest?.truck?.identity??null,job:latestJob,unavailableCompanies});
-  const nativeDispatch=createNativeDispatch({send:packet=>{if(!config.vehiclePort)throw Error('The native game connection is unavailable.');udp.send(packet,port(config.vehiclePort,34063),'127.0.0.1');}});
+  const nativeDispatch=createNativeDispatch({send:packet=>{if(!config.vehiclePort)throw Error('La liaison avec le jeu est indisponible.');udp.send(packet,port(config.vehiclePort,34063),'127.0.0.1');}});
   const dispatchService=createDispatchService({native:nativeDispatch,transport:dispatchTransport,home:config.ets2Home??join(homedir(),'Documents','Euro Truck Simulator 2'),directory:config.identityDirectory,scope:config.host+':'+serverPort,getData:dispatchLocalData,notify:dispatchNotify});
   const traffic=createTrafficTransport({getPosition:()=>worldReady()&&latest?[latest.x,latest.y,latest.z]:null,send:message=>welcomed&&worldReady()&&send(socket,message),native:packet=>{if(config.vehiclePort)try{udp.send(packet,port(config.vehiclePort,34063),'127.0.0.1',()=>{});}catch{}}});
   const phoneComms=createPhoneTransport({send:message=>send(socket,message),isConnected:()=>welcomed&&phoneEnabled});
@@ -102,7 +102,7 @@ export async function createClient(config) {
     events.emit('status',structuredClone(status));
   };
   const udp = dgram.createSocket('udp4');
-  udp.on('error', error => { status.error = `TÃ©lÃ©mÃ©trie : ${error.code}`; publish(); });
+  udp.on('error', error => { status.error = `Télémétrie : ${error.code}`; publish(); });
   udp.on('message', (buffer, remote) => {
     if (remote.address !== '127.0.0.1' || buffer.length > 60000) return;
     let msg;
@@ -115,11 +115,11 @@ export async function createClient(config) {
     if(msg.type==='dispatch_companies'){if(buffer.length<65536&&Array.isArray(msg.unavailable)&&msg.unavailable.length<=512&&msg.unavailable.every(id=>typeof id==='string'&&id.length<=100&&/^[a-z0-9_]+\.[a-z0-9_]+$/.test(id)))unavailableCompanies=msg.unavailable;return;}
     if(msg.type==='chat_channel'){if(['global','local','vtc'].includes(msg.channel))status.chatChannel=msg.channel;return;}
     if(msg.type==='chat'){
-      if(typeof msg.text==='string'&&msg.text.startsWith('/notify ')){const n=parseNotify(msg.text);if(n){phoneNotifications.push(n);if(phoneNotifications.length>50)phoneNotifications.shift();}else localChat('Usage: /notify "Titre" message');return;}
+      if(typeof msg.text==='string'&&msg.text.startsWith('/notify ')){const n=parseNotify(msg.text);if(n){phoneNotifications.push(n);if(phoneNotifications.length>50)phoneNotifications.shift();}else localChat('Utilisation : /notify "Titre" message');return;}
       if(typeof msg.text!=='string'||msg.text.length>280||Buffer.byteLength(msg.text)>850||/[\u0000-\u001f\u007f]/.test(msg.text))return;
-      if(!welcomed){localChat('Connect to the server first.');return;}
-      if(!status.chatCompatible){localChat('Update the server to use chat.');return;}
-      if(msg.channel&&msg.channel!=='global'&&!status.channelCompatible){localChat('Update the server to use the Nearby and VTC channels.');return;}
+      if(!welcomed){localChat('Connecte-toi d’abord au serveur.');return;}
+      if(!status.chatCompatible){localChat('Le serveur doit être mis à jour pour le chat.');return;}
+      if(msg.channel&&msg.channel!=='global'&&!status.channelCompatible){localChat('Le serveur doit être mis à jour pour les salons Proximité et VTC.');return;}
       send(socket,{type:'chat',text:msg.text,channel:['global','local','vtc'].includes(msg.channel)?msg.channel:'global'});return;
     }
     if(msg.type==='command_result'){
@@ -226,10 +226,10 @@ export async function createClient(config) {
     socket.setTimeout?.(10000, () => socket.destroy());
     socket.on('error', error => {
       status.error = error.message?.includes('Unexpected server response: 502')
-        ? 'The HTTPS domain is reachable, but HeavyMP is not responding. Check that the game server is running.'
+        ? 'Le domaine HTTPS répond, mais pas le serveur de jeu. Vérifie qu’il est bien lancé.'
         : ['DEPTH_ZERO_SELF_SIGNED_CERT', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'SELF_SIGNED_CERT_IN_CHAIN'].includes(error.code)
-        ? `The server HTTPS certificate is not trusted (${error.code}). Check the address and use public port 443.`
-        : `Connection: ${error.code ?? error.message}`;
+        ? `Le certificat HTTPS du serveur n’est pas fiable (${error.code}). Vérifie l’adresse et utilise le port public 443.`
+        : `Connexion : ${error.code ?? error.message}`;
       publish();
     });
     readLines(socket, msg => {

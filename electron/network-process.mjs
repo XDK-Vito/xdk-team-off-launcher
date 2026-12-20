@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { appendFile } from 'node:fs/promises';
 
-const PREFIX = 'The multiplayer network service';
+const PREFIX = 'Le service réseau multijoueur';
 
 /**
  * Explique pourquoi le service réseau (node.exe + network-worker.mjs) n'a pas démarré, à partir de ce qu'on sait :
@@ -11,14 +11,14 @@ const PREFIX = 'The multiplayer network service';
  */
 export function describeStartFailure({ spawnError, exitCode, signal, stderr = '' } = {}) {
   const code = spawnError?.code;
-  if (code === 'ENOENT') return { reason: 'executable_missing', message: `${PREFIX} cannot start: node.exe is missing. Reinstall the launcher and check your antivirus history.` };
-  if (['EACCES', 'EPERM', 'EBUSY', 'UNKNOWN'].includes(code) || exitCode === 0xC0000022) return { reason: 'executable_blocked', message: `${PREFIX} cannot start: Windows or antivirus blocked node.exe.` };
-  if (/ERR_MODULE_NOT_FOUND|Cannot find (?:package|module)/.test(stderr)) return { reason: 'module_missing', message: `${PREFIX} cannot start: a launcher file is missing. Reinstall the launcher.` };
-  if (exitCode === 0xC0000135 || exitCode === 0xC000007B) return { reason: 'dll_missing', message: `${PREFIX} cannot start: a Windows library is missing. Install the current Visual C++ Redistributables.` };
-  if (/SyntaxError|ERR_REQUIRE_ESM|ERR_UNKNOWN_FILE_EXTENSION/.test(stderr)) return { reason: 'bad_file', message: `${PREFIX} cannot start: a launcher file is corrupt. Reinstall the launcher.` };
-  if (signal || (Number.isInteger(exitCode) && exitCode > 0x7FFFFFFF)) return { reason: 'crash', message: `${PREFIX} crashed at startup (code ${exitCode ?? signal}). Check network-service.log.` };
-  if (Number.isInteger(exitCode) && exitCode !== 0) return { reason: 'exit', message: `${PREFIX} could not start (code ${exitCode}). Check network-service.log.` };
-  return { reason: 'unknown', message: `${PREFIX} could not start.` };
+  if (code === 'ENOENT') return { reason: 'executable_missing', message: `${PREFIX} ne peut pas démarrer : node.exe manque. Réinstalle le launcher et regarde l’historique de ton antivirus.` };
+  if (['EACCES', 'EPERM', 'EBUSY', 'UNKNOWN'].includes(code) || exitCode === 0xC0000022) return { reason: 'executable_blocked', message: `${PREFIX} ne peut pas démarrer : Windows ou l’antivirus a bloqué node.exe.` };
+  if (/ERR_MODULE_NOT_FOUND|Cannot find (?:package|module)/.test(stderr)) return { reason: 'module_missing', message: `${PREFIX} ne peut pas démarrer : un fichier du launcher manque. Réinstalle le launcher.` };
+  if (exitCode === 0xC0000135 || exitCode === 0xC000007B) return { reason: 'dll_missing', message: `${PREFIX} ne peut pas démarrer : une bibliothèque Windows manque. Installe les derniers Visual C++ Redistributables.` };
+  if (/SyntaxError|ERR_REQUIRE_ESM|ERR_UNKNOWN_FILE_EXTENSION/.test(stderr)) return { reason: 'bad_file', message: `${PREFIX} ne peut pas démarrer : un fichier du launcher est abîmé. Réinstalle le launcher.` };
+  if (signal || (Number.isInteger(exitCode) && exitCode > 0x7FFFFFFF)) return { reason: 'crash', message: `${PREFIX} a planté au démarrage (code ${exitCode ?? signal}). Regarde network-service.log.` };
+  if (Number.isInteger(exitCode) && exitCode !== 0) return { reason: 'exit', message: `${PREFIX} n’a pas pu démarrer (code ${exitCode}). Regarde network-service.log.` };
+  return { reason: 'unknown', message: `${PREFIX} n’a pas pu démarrer.` };
 }
 
 // Use the bundled Node/OpenSSL runtime for WSS with normal public certificate validation.
@@ -39,7 +39,7 @@ export function createNetworkClient(config, { executable, worker, logFile, ticke
       if (logFile) appendFile(logFile, `${new Date().toISOString()} ${error.reason ?? 'error'} · ${error.message}\n  node : ${executable}\n  worker : ${worker}\n  ${JSON.stringify(details)}\n  stderr : ${stderr.trim().slice(0, 2000) || '(vide)'}\n`, { mode: 0o600 }).catch(() => {});
       reject(error);
     };
-    const timer = setTimeout(() => { child.kill(); fail(Object.assign(new Error(`${PREFIX} is not responding.`), { reason: 'timeout' }), { timeoutMs: 15000 }); }, 15000);
+    const timer = setTimeout(() => { child.kill(); fail(Object.assign(new Error(`${PREFIX} ne répond pas.`), { reason: 'timeout' }), { timeoutMs: 15000 }); }, 15000);
     const proxy = {
       status: null, events,
       setMapReady(value){if(child.connected&&!closing)child.send({type:'map_ready',ready:value===true});},
@@ -58,7 +58,7 @@ export function createNetworkClient(config, { executable, worker, logFile, ticke
       clearTimeout(timer);
       if (!ready) { const found = describeStartFailure({ exitCode, signal, stderr }); fail(Object.assign(new Error(found.message), { reason: found.reason }), { exitCode, signal }); }
       else if (!closing) {
-        proxy.status = { ...proxy.status, connected: false, players: [], error: `${PREFIX} stopped. Restart the launcher.` };
+        proxy.status = { ...proxy.status, connected: false, players: [], error: `${PREFIX} s’est arrêté. Relance le launcher.` };
         events.emit('status', proxy.status);
       }
     });
@@ -85,13 +85,13 @@ export function createNetworkClient(config, { executable, worker, logFile, ticke
 }
 
 export async function waitForServerAdmission(client, timeout=15000) {
-  if(!client)throw Error('The multiplayer network is unavailable.');
+  if(!client)throw Error('Le réseau multijoueur est indisponible.');
   if(client.status?.connected)return;
   await new Promise((resolve,reject)=>{
     const ready=status=>{if(status?.connected){cleanup();resolve();}};
     const cleanup=()=>{clearTimeout(timer);client.events.off('status',ready);};
     const timer=setTimeout(()=>{
-      cleanup();reject(Error(client.status?.error||'The server did not confirm your connection. Try again.'));
+      cleanup();reject(Error(client.status?.error||'Le serveur n’a pas confirmé ta connexion. Réessaie.'));
     },timeout);
     client.events.on('status',ready);
     ready(client.status);

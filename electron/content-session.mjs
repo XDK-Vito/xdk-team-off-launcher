@@ -10,10 +10,10 @@ export const CONTENT_EXECUTABLE_SHA256='a94f930a4321ec4f1e984e4550b72667af50e8ae
 export const ATS_EXECUTABLE_SHA256='5b464cd13bfe4a1602de1bb9fdad8ef23f2b7a371ae48e9bfcb3634f326291c0';
 export const CONTENT_GAME_ARGUMENTS=Object.freeze(['-pure','-noworkshop','-nointro']);
 export const STANDALONE_LOG_ARGUMENT='-unlimitedlog';
-const failures={112:'Could not verify local recovery for missing vehicles and trailers. Check game.log.txt.',111:'The multiplayer menu could not be loaded or verified.',101:'Version ou empreinte ETS2 non reconnue.',102:'Options de lancement incompatibles avec l’exclusion des mods solo.',103:'Multiplayer file missing, modified or inaccessible.',104:'ETS2 n’a pas pu ouvrir une archive du serveur.',105:'ETS2 n’a pas pu monter une archive the multiplayer plugin.',106:'Another plugin has modified the ETS2 content mount function.',107:'Invalid content request.',108:'The launcher timed out while attaching to ETS2.',109:'Internal error while mounting content.'};
+const failures={112:'Impossible de vérifier la récupération des camions et remorques manquants. Regarde game.log.txt.',111:'Le menu multijoueur n’a pas pu être chargé ou vérifié.',101:'Version ou empreinte ETS2 non reconnue.',102:'Options de lancement incompatibles avec l’exclusion des mods solo.',103:'Fichier multijoueur manquant, modifié ou inaccessible.',104:'ETS2 n’a pas pu ouvrir une archive du serveur.',105:'ETS2 n’a pas pu monter une archive du plugin multijoueur.',106:'Un autre plugin a modifié le chargement des fichiers d’ETS2.',107:'Demande de contenu invalide.',108:'Le launcher a attendu trop longtemps la liaison avec ETS2.',109:'Erreur interne pendant le chargement du contenu.'};
 
 async function hash(path){const h=createHash('sha256');for await(const b of createReadStream(path))h.update(b);return h.digest('hex');}
-async function safeExchange(path){try{if((await lstat(path)).isSymbolicLink())throw Error('Invalid content session file.');}catch(e){if(e.code!=='ENOENT')throw e;}}
+async function safeExchange(path){try{if((await lstat(path)).isSymbolicLink())throw Error('Fichier de session invalide.');}catch(e){if(e.code!=='ENOENT')throw e;}}
 
 export function orderedContent(required, groups) {
  const known=new Set(required.map(file=>file.sha256));
@@ -36,13 +36,13 @@ export function orderedContent(required, groups) {
 
 export async function prepareContentSession(staged,{directory,executable,launcherPid=process.pid,now=Date.now,hashExecutable=hash,starterCareer=false,optionalFiles=[],optionalGroups=[]}={}){
  const executableHash=await hashExecutable(executable);
- if(executableHash!==CONTENT_EXECUTABLE_SHA256&&executableHash!==ATS_EXECUTABLE_SHA256)throw Error('The content manager requires the supported official ETS2 1.62.4.2 or ATS 1.62.3.2 executable.');
- if(starterCareer&&(!staged?.catalog.module||staged.catalog.module===activeGame().defaultModule))throw Error('Starter funds require a standalone map.');
+ if(executableHash!==CONTENT_EXECUTABLE_SHA256&&executableHash!==ATS_EXECUTABLE_SHA256)throw Error('Il faut la version officielle d’ETS2 1.62.4.2 ou d’ATS 1.62.3.2.');
+ if(starterCareer&&(!staged?.catalog.module||staged.catalog.module===activeGame().defaultModule))throw Error('L’argent de départ demande une carte autonome.');
  const required=staged?await verifyContentCatalog(staged.root,staged.catalog):[];
  const probes=await contentReadProbes(required,staged?.catalog.module);
  // Native mounting assigns higher priority to later archives.
  const {files,optionalCount}=orderedContent(required,[{after:null,files:optionalFiles},...optionalGroups]);
- if(files.length>256)throw Error('Too many mod archives for this session. Select fewer optional mods.');
+ if(files.length>256)throw Error('Trop de fichiers de mods pour cette session. Choisis moins de mods optionnels.');
  const nonce=randomBytes(16),b=Buffer.alloc(128+files.length*40+probes.reduce((sum,p)=>sum+44+Buffer.byteLength(p.path),0));
  b.write('HMCT');b.writeUInt32LE(2,4);b.writeUInt32LE(launcherPid,12);
  nonce.copy(b,32);Buffer.from(staged?.catalog.revision??'0'.repeat(64),'hex').copy(b,48);
@@ -67,8 +67,8 @@ export async function prepareContentSession(staged,{directory,executable,launche
   // fresh while waiting, without granting a long-lived/replayable request.
   async renew(){if(now()-renewedAt>=10000)await publish();},
   async claim(game){
-   if(!Number.isInteger(game.pid)||game.pid<=0||!Number.isSafeInteger(game.created)||game.created<=0)throw Error('Invalid ETS2 process for content loading.');
-   if(claimed)throw Error('Content session already attached.');claimed=true;
+   if(!Number.isInteger(game.pid)||game.pid<=0||!Number.isSafeInteger(game.created)||game.created<=0)throw Error('Processus ETS2 invalide pour charger le contenu.');
+   if(claimed)throw Error('La session de contenu est déjà liée.');claimed=true;
    b.writeUInt32LE(game.pid,8);b.writeBigUInt64LE(BigInt(game.created),16);await publish();
   },
   async waitEarlyMenu({isAlive,wait=ms=>new Promise(r=>setTimeout(r,ms)),timeout=300000,progress=()=>{}}={}){
@@ -76,34 +76,34 @@ export async function prepareContentSession(staged,{directory,executable,launche
    const started=now();let renewed=started,checked=started-2000,notified=false;
    progress('Protection du menu multijoueur avant le SDK…');
    while(now()-started<timeout){
-    if(isAlive&&now()-checked>=2000){checked=now();if(!await isAlive())throw Error('ETS2 closed while preparing the menu.');}
+    if(isAlive&&now()-checked>=2000){checked=now();if(!await isAlive())throw Error('ETS2 s’est fermé pendant la préparation du menu.');}
     if(now()-renewed>=10000){await publish();renewed=now();}
-    if(!notified&&now()-started>=30000){notified=true;progress('ETS2 is still loading files and plugins. The launcher is keeping the launch session open…');}
+    if(!notified&&now()-started>=30000){notified=true;progress('ETS2 charge encore ses fichiers et plugins. Le launcher attend…');}
     let reply;try{reply=await readFile(earlyResponse);}catch(e){if(e.code!=='ENOENT')throw e;}
     if(reply?.length===48&&reply.subarray(32,48).equals(nonce)&&reply.readUInt32LE(8)===b.readUInt32LE(8)&&reply.readBigUInt64LE(16)===b.readBigUInt64LE(16)){
-     if(reply.toString('ascii',0,4)!=='HMEB'||reply.readUInt32LE(4)!==0)throw Error('Could not initialise native mod blocking. Check game.log.txt.');
+     if(reply.toString('ascii',0,4)!=='HMEB'||reply.readUInt32LE(4)!==0)throw Error('Impossible d’activer le blocage des mods. Regarde game.log.txt.');
      return {protected:true,pid:b.readUInt32LE(8)};
     }
     await wait(100);
    }
-   throw Error('Mod blocking before SDK startup could not be confirmed. Restart with the latest launcher.');
+   throw Error('Le blocage des mods n’a pas été confirmé. Relance avec le dernier launcher.');
   },
   async wait({isAlive,wait=ms=>new Promise(r=>setTimeout(r,ms)),timeout=300000,progress=()=>{}}={}){
    if(!claimed)throw Error('Session de contenu sans processus ETS2.');
-   const started=now();let renewed=started,checked=started-2000;progress(optionalCount?'Loading server content and optional mods…':'Loading server content · single-player mods disabled…');
+   const started=now();let renewed=started,checked=started-2000;progress(optionalCount?'Chargement des fichiers du serveur et des mods optionnels…':'Chargement des fichiers du serveur · mods solo désactivés…');
    while(now()-started<timeout){
-    if(isAlive&&now()-checked>=2000){checked=now();if(!await isAlive())throw Error('ETS2 closed while loading server content.');}
+    if(isAlive&&now()-checked>=2000){checked=now();if(!await isAlive())throw Error('ETS2 s’est fermé pendant le chargement des fichiers du serveur.');}
     if(now()-renewed>=10000){await publish();renewed=now();}
     let reply;try{reply=await readFile(response);}catch(e){if(e.code!=='ENOENT')throw e;}
     if(reply?.length===b.length&&reply.subarray(32,48).equals(nonce)&&reply.readUInt32LE(8)===b.readUInt32LE(8)&&reply.readBigUInt64LE(16)===b.readBigUInt64LE(16)){
      const code=reply.readUInt32LE(124);
-     if(reply.toString('ascii',0,4)!=='HMCO'||code)throw Error('Server content loading: '+(code===110?'A content file could not be read or verified. See game.log.txt for details.':failures[code]??'Native error '+code));
-     if(!reply.subarray(48,124).equals(b.subarray(48,124))||!reply.subarray(128).equals(b.subarray(128)))throw Error('Content confirmation does not match the requested session.');
+     if(reply.toString('ascii',0,4)!=='HMCO'||code)throw Error('Chargement des fichiers du serveur : '+(code===110?'Un fichier n’a pas pu être lu ou vérifié. Regarde game.log.txt.':failures[code]??'Erreur du jeu '+code));
+     if(!reply.subarray(48,124).equals(b.subarray(48,124))||!reply.subarray(128).equals(b.subarray(128)))throw Error('La confirmation du contenu ne correspond pas à la session.');
      return {mounted:true,revision:staged?.catalog.revision??null,packages:files.length,personalModsBlocked:true,workshopBlocked:true};
     }
     await wait(100);
    }
-   throw Error('The ETS2 plugin did not confirm direct loading of server content. Check game.log.txt.');
+   throw Error('Le plugin ETS2 n’a pas confirmé le chargement des fichiers du serveur. Regarde game.log.txt.');
   },cleanup
  };
 }

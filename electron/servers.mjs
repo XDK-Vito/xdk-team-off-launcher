@@ -13,20 +13,20 @@ export const directId = address => `srv-${createHash('sha256').update(address).d
 export function connectionAddress(origin) {
   const url = new URL(origin);
   const localWebsocket = url.protocol === 'http:' && isLoopback(url.hostname);
-  if (url.protocol !== 'https:' && !localWebsocket) throw new Error('Public servers require HTTPS.');
+  if (url.protocol !== 'https:' && !localWebsocket) throw new Error('Les serveurs publics doivent utiliser HTTPS.');
   return { host: url.hostname.replace(/^\[(.*)\]$/, '$1'), port: Number(url.port || (localWebsocket ? 80 : 443)), localWebsocket };
 }
 
 const GAME_LABELS = { ets2: 'ETS2', ats: 'ATS' };
 const gameVersion = value => (typeof value === 'string' ? value.replace(/s$/, '') : null);
 
-const STATUS_TEXT = { running: null, starting: 'Starting…', stopping: 'Stopping…', stopped: 'Stopped by its operator', crashed: 'Crashed: its operator must restart it' };
+const STATUS_TEXT = { running: null, starting: 'Démarrage…', stopping: 'Arrêt…', stopped: 'Arrêté par son admin', crashed: 'Planté : son admin doit le relancer' };
 
 async function readOptionalMods(server, options) {
   if (!server.online) return {status:'offline'};
   if (!server.allowOptionalMods) return {status:'disabled'};
   const {map,optionalOrder} = await discoverLaunchContent(connectionAddress(server.origin),options);
-  if (server.map && server.map.revision !== (map?.revision ?? null)) throw Error('The server changed its published files. Try again.');
+  if (server.map && server.map.revision !== (map?.revision ?? null)) throw Error('Le serveur a changé ses fichiers. Réessaie.');
   if (!optionalOrder) return {status:'unavailable'};
   const priority = new Map(map?.manifest.files.map(({name},index)=>[name,index]));
   // Slots are stored from lowest to highest priority within each shared-file anchor.
@@ -62,7 +62,7 @@ async function readServerHealth(url,{fetch:fetcher=fetch}={}){
   const chunks=[];let bytes=0;
   for await(const chunk of reply.body){
     bytes+=chunk.byteLength;
-    if(bytes>48*1024)throw Error('The server health response is too large.');
+    if(bytes>48*1024)throw Error('La réponse du serveur est trop lourde.');
     chunks.push(Buffer.from(chunk));
   }
   const health=JSON.parse(Buffer.concat(chunks,bytes).toString('utf8'));
@@ -88,7 +88,7 @@ export async function probeServer(entry, discover, loadLogo = async () => null, 
       allowOptionalMods: server.online && server.allowOptionalMods === true,
     };
   } catch {
-    return { ...base, name: entry.name || new URL(entry.address).host, summary: 'Unreachable or not a HeavyMP server', map: null, gameVersion: null, online: false, playerCount: null, maxPlayers: null };
+    return { ...base, name: entry.name || new URL(entry.address).host, summary: 'Serveur injoignable ou incompatible', map: null, gameVersion: null, online: false, playerCount: null, maxPlayers: null };
   }
 }
 

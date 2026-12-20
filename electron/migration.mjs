@@ -20,7 +20,7 @@ export async function migrateSavedSettings(appData, destination) {
     let info;
     try { info = await lstat(source); }
     catch (error) { if (error.code === 'ENOENT') continue; throw error; }
-    if (!info.isFile() || info.isSymbolicLink() || info.size > 65536) throw new Error('Invalid legacy configuration. Import your configuration into the launcher.');
+    if (!info.isFile() || info.isSymbolicLink() || info.size > 65536) throw new Error('Ancienne configuration invalide. Importe ta configuration dans le launcher.');
     try {
       // Copy encrypted bytes unchanged; the launcher decrypts them using Windows as usual.
       await copyFile(source, target, constants.COPYFILE_EXCL);

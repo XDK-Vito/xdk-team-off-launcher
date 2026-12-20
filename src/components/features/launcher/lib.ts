@@ -151,51 +151,51 @@ declare global {
 
 import { currentRoute } from "@/router";
 
-// ── Texts (English only) ────────────────────────────────────────────────────────────────────────────────────────
+// ── Texts (French only) ────────────────────────────────────────────────────────────────────────────────────────
 const strings: Record<string, string> = {
-  online: "Online", offline: "Offline", loading: "Loading…", connecting: "Connecting…", unavailable: "Unavailable",
-  serversDown: "Servers unreachable", selectedToast: "Server selected: {0}",
-  play: "Play", launching: "Launching…", gameRunning: "Game running",
-  gameRunningHint: "The game is already running. Close it to start a new session.",
-  noGameHint: "Game not found: choose its folder in Settings.",
-  versionMismatch: "Your game is {0} but this server runs {1}: the versions must match to join.",
-  outdatedHint: "This server runs game version {0}, a version that is no longer supported (minimum {1}). Its owner must update it.",
-  authHint: "Authenticating with the server…", connectingHint: "Connecting to the server…",
-  connectFailed: "Could not connect to the server. Click here to retry.",
-  offlineHint: "This server looks offline. You can pick another one.", launched: "Multiplayer session started. Safe travels!",
-  gameSearching: "Looking for the game…", gameDetecting: "Scanning Steam libraries", gameNotFound: "Game not found",
-  gameNotFoundHint: "Choose its folder in Settings", gameReady: "Ready to roll", gameCompatible: "Compatible",
-  setVersion: "Version {0}", versionUnknown: "unknown", noInstall: "No installation detected", noFolder: "No folder selected",
-  badgeNotFound: "Not found", badgeDetected: "Detected",
-  updVersion: "Version {0}", updChecking: "Checking for updates…", updUpToDate: "The launcher is up to date.",
-  updDownloading: "Downloading update {0}… {1}%", updReady: "Update {0} ready", updRestarting: "Installing update {0}… restarting",
-  updReadyHint: "It will also apply at the next start.", updRestart: "Restart now", updBlockedGame: "Close the game to restart.",
-  updUnavailable: "No automatic updates: install new versions manually.", updErrInvalid: "Update rejected: the security check failed.",
-  updErrNetwork: "Could not reach the update server.", updNever: "Not checked yet.", updNotes: "What’s new: {0}",
-  updAvailable: "New version {0} available", updCheckNow: "Check now", updDownload: "Download",
-  updPortableHint: "The portable version cannot update itself: download the new one.",
-  banGamePerm: "You are banned from the game permanently. The website remains accessible.",
-  banGameUntil: "You are banned from the game until {0}. The website remains accessible.",
-  banSitePerm: "Your account is suspended (website and game).",
-  banSiteUntil: "Your account is suspended until {0} (website and game).", banReason: "Reason: {0}",
-  betaRequired: "The game is in private beta and your account has no access yet.",
-  steamRequired: "Sign in with Steam to play.",
-  refusalTitle: "You were removed from the server",
-  refusalVehicleTitle: "Modded vehicle refused",
-  refusalVehicleText: "Your truck or trailer uses a mod this server does not provide, so the server removed you to protect the other players: their game would crash.",
-  refusalVehicleFix: "Select a profile without modded trucks or trailers (or ask the server owner to add the mod), then join again.",
-  refusalFile: "Unknown file: {0}",
-  refusalDismiss: "Understood",
-  blockUpdateTitle: "Update required",
-  blockUpdateText: "A newer launcher version is required (version {0} minimum). Install it manually.",
-  blockUpdateHint: "A newer launcher is required.", blockUpdateGame: "Close the game to finish the update.",
-  blockUpdateChecking: "Looking for the update…", blockUpdateDev: "Install the latest launcher version manually.",
-  blockUpdateNone: "No update found yet: retrying automatically.",
-  bridgeMissing: "Launcher bridge unavailable: open this page from the application.", stateFail: "Launcher state unavailable.",
-  sbConnectUnknown: "This server is not available for your account.", sbConnecting: "Connecting to {0}…",
-  sbConnected: "Connected to {0}. Click Play.", sbConnectOffline: "{0} is offline right now.",
-  sbConnectFull: "{0} is full right now: try again in a moment.",
-  sbConnectSlow: "Connecting to {0} is taking longer than expected: try again from the home screen.",
+  online: "En ligne", offline: "Hors ligne", loading: "Chargement…", connecting: "Connexion…", unavailable: "Indisponible",
+  serversDown: "Serveurs injoignables", selectedToast: "Serveur choisi : {0}",
+  play: "Jouer", launching: "Lancement…", gameRunning: "Jeu lancé",
+  gameRunningHint: "Le jeu est déjà lancé. Ferme-le pour démarrer une nouvelle session.",
+  noGameHint: "Jeu introuvable : choisis son dossier dans Réglages.",
+  versionMismatch: "Ton jeu est en {0}, mais ce serveur est en {1} : il faut la même version pour le rejoindre.",
+  outdatedHint: "Ce serveur utilise la version {0} du jeu, qui n’est plus prise en charge (minimum {1}). Son admin doit le mettre à jour.",
+  authHint: "Identification sur le serveur…", connectingHint: "Connexion au serveur…",
+  connectFailed: "Connexion au serveur impossible. Clique ici pour réessayer.",
+  offlineHint: "Ce serveur semble hors ligne. Tu peux en choisir un autre.", launched: "Session multijoueur lancée. Bonne route !",
+  gameSearching: "Recherche du jeu…", gameDetecting: "Recherche dans les bibliothèques Steam", gameNotFound: "Jeu introuvable",
+  gameNotFoundHint: "Choisis son dossier dans Réglages", gameReady: "Prêt à rouler", gameCompatible: "Compatible",
+  setVersion: "Version {0}", versionUnknown: "inconnue", noInstall: "Aucune installation trouvée", noFolder: "Aucun dossier choisi",
+  badgeNotFound: "Introuvable", badgeDetected: "Trouvé",
+  updVersion: "Version {0}", updChecking: "Recherche de mises à jour…", updUpToDate: "Le launcher est à jour.",
+  updDownloading: "Téléchargement de la mise à jour {0}… {1}%", updReady: "Mise à jour {0} prête", updRestarting: "Installation de la mise à jour {0}… redémarrage",
+  updReadyHint: "Elle s’installera aussi au prochain démarrage.", updRestart: "Redémarrer", updBlockedGame: "Ferme le jeu pour redémarrer.",
+  updUnavailable: "Pas de mise à jour auto : installe les nouvelles versions toi-même.", updErrInvalid: "Mise à jour refusée : le contrôle de sécurité a échoué.",
+  updErrNetwork: "Impossible de joindre le serveur de mises à jour.", updNever: "Pas encore vérifié.", updNotes: "Nouveautés : {0}",
+  updAvailable: "Nouvelle version {0} disponible", updCheckNow: "Vérifier", updDownload: "Télécharger",
+  updPortableHint: "La version portable ne se met pas à jour seule : télécharge la nouvelle.",
+  banGamePerm: "Tu es banni du jeu pour toujours. Le site reste accessible.",
+  banGameUntil: "Tu es banni du jeu jusqu’au {0}. Le site reste accessible.",
+  banSitePerm: "Ton compte est suspendu (site et jeu).",
+  banSiteUntil: "Ton compte est suspendu jusqu’au {0} (site et jeu).", banReason: "Raison : {0}",
+  betaRequired: "Le jeu est en bêta fermée et ton compte n’y a pas encore accès.",
+  steamRequired: "Connecte-toi avec Steam pour jouer.",
+  refusalTitle: "Tu as été retiré du serveur",
+  refusalVehicleTitle: "Véhicule moddé refusé",
+  refusalVehicleText: "Ton camion ou ta remorque utilise un mod que ce serveur n’a pas. Le serveur t’a retiré pour protéger les autres joueurs : leur jeu planterait.",
+  refusalVehicleFix: "Choisis un profil sans camion ni remorque moddés (ou demande à l’admin du serveur d’ajouter le mod), puis reviens.",
+  refusalFile: "Fichier inconnu : {0}",
+  refusalDismiss: "Compris",
+  blockUpdateTitle: "Mise à jour obligatoire",
+  blockUpdateText: "Il faut une version plus récente du launcher (version {0} minimum). Installe-la toi-même.",
+  blockUpdateHint: "Il faut un launcher plus récent.", blockUpdateGame: "Ferme le jeu pour finir la mise à jour.",
+  blockUpdateChecking: "Recherche de la mise à jour…", blockUpdateDev: "Installe toi-même la dernière version du launcher.",
+  blockUpdateNone: "Pas encore de mise à jour trouvée : nouvel essai automatique.",
+  bridgeMissing: "Lien avec le launcher indisponible : ouvre cette page depuis l’application.", stateFail: "État du launcher indisponible.",
+  sbConnectUnknown: "Ce serveur n’est pas disponible pour ton compte.", sbConnecting: "Connexion à {0}…",
+  sbConnected: "Connecté à {0}. Clique sur Jouer.", sbConnectOffline: "{0} est hors ligne pour le moment.",
+  sbConnectFull: "{0} est plein pour le moment : réessaie dans un instant.",
+  sbConnectSlow: "La connexion à {0} prend trop de temps : réessaie depuis l’accueil.",
 };
 
 /** t("updDownloading", "1.2", 40) replaces {0}, {1}… ; an unknown key is shown as is. */
@@ -207,7 +207,7 @@ export const gameVersion = (version?: string | null) => String(version ?? "").re
 export function banMessage(ban?: Ban | null) {
   if (!ban) return "";
   const date = ban.until ? new Date(ban.until) : null;
-  const until = date && !Number.isNaN(date.getTime()) ? date.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) : "";
+  const until = date && !Number.isNaN(date.getTime()) ? date.toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "";
   const main = ban.scope === "site" ? (until ? t("banSiteUntil", until) : t("banSitePerm")) : until ? t("banGameUntil", until) : t("banGamePerm");
   return ban.reason ? `${main} ${t("banReason", ban.reason)}` : main;
 }
@@ -261,7 +261,7 @@ export async function getJSON<T>(path: string): Promise<T> {
     const me = await bridge.me();
     const first = me.servers[0];
     return {
-      user: { name: me.name ?? "Not signed in", gameName: me.name ?? "—", provider: "steam", avatar: me.avatar, signedIn: me.signedIn },
+      user: { name: me.name ?? "Non connecté", gameName: me.name ?? "—", provider: "steam", avatar: me.avatar, signedIn: me.signedIn },
       config: { phase: "release", betaUrl: "", siteUrl: "", discordUrl: "", defaultServerId: first?.id ?? "", defaultServerName: first?.name ?? "" },
     } as T;
   }

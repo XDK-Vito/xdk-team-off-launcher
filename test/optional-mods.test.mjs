@@ -41,7 +41,7 @@ test('only an unambiguous optional manifest is accepted, and map paths are rejec
     [{'manifest.sii': manifest('false')}, /mp_mod_optional/],
     [{'manifest.sii': manifest('"true"')}, /mp_mod_optional/],
     [{'manifest.sii': manifest().replace('mp_mod_optional: true', '# mp_mod_optional: true')}, /mp_mod_optional/],
-    [{'manifest.sii': manifest(), 'map/europe.mbd': 'world'}, /Map mods/],
+    [{'manifest.sii': manifest(), 'map/europe.mbd': 'world'}, /mods de carte/],
   ]) {
     await archive(archivePath, contents);
     await assert.rejects(stageOptionalMod(archivePath, context), error);
@@ -151,7 +151,7 @@ test('optional HashFS v1 packages are recognized with the original CityHash keys
   header.writeUInt32LE(2,12);
   index.writeBigUInt64LE(0x3543ec1d70156653n);
   await writeFile(rootless,Buffer.concat([header,listing,sii,index]));
-  await assert.rejects(stageOptionalMod(rootless,context),/Map mods cannot be optional/);
+  await assert.rejects(stageOptionalMod(rootless,context),/mods de carte ne peuvent pas être optionnels/);
 });
 
 test('optional HashFS v2 packages work with compressed indexes and manifest data', async t => {
@@ -246,8 +246,8 @@ test('Play fills optional slots only from the current profile and preserves serv
   assert.equal(result.profileFound,true);
   assert.deepEqual(result.groups.map(group=>group.after),['map.scs','patch.scs']);
   assert.deepEqual(result.skipped,[
-    {name:'Missing first in top slot',reason:'Mod is not installed.'},
-    {name:'Nonoptional archive',reason:'The manifest must set mp_mod_optional: true.'},
+    {name:'Missing first in top slot',reason:'Le mod n’est pas installé.'},
+    {name:'Nonoptional archive',reason:'Le manifest doit contenir mp_mod_optional: true.'},
   ]);
   const required = [{name:'map.scs',sha256:'map'},{name:'patch.scs',sha256:'patch'}];
   const {files,optionalCount} = orderedContent(required,result.groups);
@@ -279,7 +279,7 @@ test('reuse of optional archive bytes is invalidated by a changed manifest', asy
   assert.deepEqual(await stageOptionalMod(path,context),await stageOptionalMod(path,context));
   await rm(path);
   await archive(path,{'manifest.sii':manifest('false'),'def/spring.txt':'spring'});
-  await assert.rejects(stageOptionalMod(path,context),/manifest must set mp_mod_optional/);
+  await assert.rejects(stageOptionalMod(path,context),/manifest doit contenir mp_mod_optional/);
 });
 
 test('optional mods gate multiplayer until ETS2 uses the selected career', async t=>{
@@ -426,10 +426,10 @@ test('the process must use Steam’s selected home and keep multiplayer mod rest
   const good=exe+' -pure -noworkshop -homedir "E:\\Game Mods"';
   assert.doesNotThrow(()=>validateMultiplayerLaunch(good,'e:/game mods'));
   assert.doesNotThrow(()=>validateMultiplayerLaunch(exe+' -pure -noworkshop',null));
-  assert.throws(()=>validateMultiplayerLaunch(good,'E:\\Different'),/different game folder/);
+  assert.throws(()=>validateMultiplayerLaunch(good,'E:\\Different'),/autre dossier de jeu/);
   assert.throws(()=>validateMultiplayerLaunch(good+' -force_mods','E:\\Game Mods'),/incompatible/);
   assert.throws(()=>validateMultiplayerLaunch(good+' -homedir E:\\Another','E:\\Game Mods'),/incompatible/);
-  assert.throws(()=>validateMultiplayerLaunch(good.replace('-pure ',''),'E:\\Game Mods'),/mod restrictions/);
+  assert.throws(()=>validateMultiplayerLaunch(good.replace('-pure ',''),'E:\\Game Mods'),/limites de mods/);
   assert.throws(()=>validateMultiplayerLaunch(good+' -noworkshop=false','E:\\Game Mods'),/incompatible/);
 });
 
@@ -525,7 +525,7 @@ test('an unavailable Windows cache drive can be replaced by choosing a new folde
   if(!unplugged){t.skip('No unused drive letter');return;}
 
   await symlink(unplugged,join(user,'content'),'junction');
-  await assert.rejects(cacheBase(user),/drive is unavailable/);
+  await assert.rejects(cacheBase(user),/disque du cache est introuvable/);
   assert.equal(await cacheFolderLabel(user),unplugged);
   const {path,oldCopy}=await moveServerCache(user,directory);
   assert.equal(oldCopy,null);
