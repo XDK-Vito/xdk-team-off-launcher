@@ -91,7 +91,8 @@ export function mockBridge(): Bridge {
     suivi: async () => ({
       url: "https://ets2.winfordfa.fr/suivi/", profileUrl: null, linked: true, pending: 1,
       data: {
-        nom: "Trix", rang: 2, annulees: 1, total: 3,
+        steam_id: "76561198000000003", nom: "Trix", rang: 2, annulees: 1, total: 3,
+        entreprise: { id: 1, nom: "XDK Transports", tag: "XDK", couleur: "#d7262f", role: "patron", rejoint_le: Date.now() - 86_400_000 },
         totaux: {
           semaine: { livraisons: 2, km: 1566, revenu: 23300, degats: 0.01 },
           mois: { livraisons: 3, km: 2268, revenu: 34530, degats: 0.05 },
@@ -117,6 +118,23 @@ export function mockBridge(): Bridge {
         { source: "tradeaux.liege", destination: "itcc.la_rochelle", cargo: "cargo.pears", trailerDefinition: "trailer_def.a", unitsCount: 33, distanceKm: 920 },
         { source: "renar.bruxelles", destination: "fcp.rotterdam", cargo: "cargo.lumber", trailerDefinition: "trailer_def.b", unitsCount: 20, distanceKm: 210 } ] } };
       return { ok: true, result: {} };
+    }) as never,
+    entreprise: (async (command: string) => {
+      const totals = { livraisons: 3, km: 1896, revenu: 26544, degats: 0.02 };
+      if (command === "liste") return { ok: true, data: { entreprises: [
+        { id: 1, nom: "XDK Transports", tag: "XDK", couleur: "#d7262f", recrutement: "candidature", cree_le: 0, membres: 3, livraisons: 3, km: 1896, revenu: 26544 },
+        { id: 2, nom: "Trix Logistique", tag: "TRX", couleur: "#f2c230", recrutement: "ouvert", cree_le: 0, membres: 1, livraisons: 1, km: 210, revenu: 2940 } ] } };
+      if (command === "candidatures") return { ok: true, data: { candidatures: [
+        { steam_id: "76561198000000004", message: "Je roule le week-end", cree_le: Date.now() - 3600_000, nom: "Sam", avatar: null, livraisons: 12, km: 8400 } ] } };
+      if (command === "fiche") return { ok: true, data: {
+        id: 1, nom: "XDK Transports", tag: "XDK", couleur: "#d7262f", description: "La société de la team.\nConvois tous les soirs à 21 h.", recrutement: "candidature",
+        cree_le: 0, totaux: { semaine: totals, mois: totals, tout: totals }, rang: 1, periode: "mois", dernieres: [],
+        membres: [
+          { steam_id: "76561198000000003", role: "patron", rejoint_le: 0, nom: "Trix", avatar: null, livraisons: 1, km: 646, revenu: 9044 },
+          { steam_id: "76561198000000002", role: "manager", rejoint_le: 0, nom: "Nardo", avatar: null, livraisons: 2, km: 1250, revenu: 17500 },
+          { steam_id: "76561198000000005", role: "chauffeur", rejoint_le: 0, nom: "Vito", avatar: null, livraisons: 0, km: 0, revenu: 0 } ],
+        journal: [{ quand: Date.now() - 7200_000, texte: "Nardo est maintenant manager." }, { quand: Date.now() - 9000_000, texte: "Trix a créé l'entreprise." }] } };
+      return { ok: true, data: {} };
     }) as never,
     getSettings: async () => ({ extraServers: [] }),
     saveSettings: async (value) => ({ extraServers: [], ...value }),

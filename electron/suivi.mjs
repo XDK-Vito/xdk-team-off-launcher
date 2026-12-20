@@ -144,6 +144,38 @@ export function createSuivi({ directory, fetch, log = () => {}, baseUrl = SUIVI_
       }
     },
 
+    /**
+     * Entreprises (façon TruckBook) : lecture publique (liste, fiche), actions avec le jeton du suivi.
+     * @param {'liste'|'fiche'|'candidatures'|'creer'|'action'} command
+     * @returns {Promise<{ ok: true, data: any } | { ok: false, error: string, linked?: false }>}
+     */
+    async entreprise(command, { id, periode, body } = {}) {
+      await load();
+      const companyId = Number.isInteger(id) && id > 0 && id < 1e9 ? id : null;
+      const period = ['semaine', 'mois', 'tout'].includes(periode) ? periode : 'mois';
+      const unlinked = { ok: false, linked: false, error: 'Ton suivi n’est pas relié. Déconnecte-toi puis reconnecte-toi au launcher.' };
+      const pick = (value, keys) => Object.fromEntries(keys.filter(key => value?.[key] !== undefined).map(key => [key, value[key]]));
+      let path, options = {};
+      if (command === 'liste') path = `/api/entreprises?periode=${period}`;
+      else if (command === 'creer') { path = '/api/entreprises'; options = { method: 'POST', auth: true, body: pick(body, ['nom', 'tag', 'couleur', 'description', 'recrutement']) }; }
+      else if (!companyId) return { ok: false, error: 'Entreprise invalide.' };
+      else if (command === 'fiche') path = `/api/entreprise/${companyId}?periode=${period}`;
+      else if (command === 'candidatures') { path = `/api/entreprise/${companyId}/candidatures`; options = { auth: true }; }
+      else if (command === 'action') {
+        path = `/api/entreprise/${companyId}`;
+        const action = pick(body, ['action', 'steamId', 'role', 'message']);
+        if (body?.reglages) action.reglages = pick(body.reglages, ['nom', 'tag', 'couleur', 'description', 'recrutement']);
+        options = { method: 'POST', auth: true, body: action };
+      } else return { ok: false, error: 'Commande inconnue.' };
+      if (options.auth && !state.token) return unlinked;
+      let reply;
+      try { reply = await request(path, options); }
+      catch { return { ok: false, error: 'Le site du suivi est injoignable. Réessaie dans un moment.' }; }
+      if (reply.status === 401 && options.auth) { state.token = null; await save(); return unlinked; }
+      if (reply.status !== 200) return { ok: false, error: String(reply.data?.erreur ?? `Le site du suivi a répondu ${reply.status}.`).slice(0, 300) };
+      return { ok: true, data: reply.data };
+    },
+
     /** Déconnexion du launcher : le jeton est oublié, les livraisons en attente restent liées à leur compte. */
     async signOut() {
       await load();

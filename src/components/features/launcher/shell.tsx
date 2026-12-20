@@ -36,6 +36,7 @@ const NAV = [
   { href: "", label: "Serveurs" },
   { href: "/missions", label: "Missions" },
   { href: "/suivi", label: "Mon suivi" },
+  { href: "/entreprise", label: "Entreprise" },
   { href: "/settings", label: "Réglages" },
 ] as const;
 
@@ -52,16 +53,16 @@ function TopBar() {
   return (
     <header className="hm-drag border-border bg-background relative z-30 flex h-[4.5rem] shrink-0 items-center border-b px-7">
       <Link href={base || "/"} className="hm-nodrag flex items-center gap-3" aria-label="XDK TEAM OFF">
-        <span className="hm-title text-2xl">XDK TEAM OFF</span>
-        {launcher?.launcher?.version && <span className="text-foreground-muted text-xs">v{launcher.launcher.version}</span>}
+        <span className="hm-title text-xl whitespace-nowrap min-[1300px]:text-2xl">XDK TEAM OFF</span>
+        {launcher?.launcher?.version && <span className="text-foreground-muted hidden text-xs min-[1300px]:inline">v{launcher.launcher.version}</span>}
         {phase && phase !== "release" && (
-          <span className="border-primary/60 text-primary rounded-md border px-1.5 py-0.5 text-[0.6rem] font-bold tracking-[0.18em] uppercase">
+          <span className="border-primary/60 text-primary hidden rounded-md border px-1.5 py-0.5 text-[0.6rem] font-bold tracking-[0.18em] uppercase min-[1300px]:inline">
             {phase === "private_beta" ? "Bêta fermée" : "Bêta"}
           </span>
         )}
       </Link>
 
-      <nav aria-label="Navigation principale" className="hm-nodrag absolute left-1/2 flex h-full -translate-x-1/2 items-stretch gap-10">
+      <nav aria-label="Navigation principale" className="hm-nodrag absolute left-1/2 flex h-full -translate-x-1/2 items-stretch gap-5 min-[1300px]:gap-8">
         {NAV.map(({ href, label }) => {
           const active = href === "" ? here === "" || here === "/" || here.startsWith("/server/") : here.startsWith(href);
           return (
@@ -70,7 +71,7 @@ function TopBar() {
               href={`${base}${href}` || "/"}
               aria-current={active ? "page" : undefined}
               className={cx(
-                "group relative flex items-center text-[0.95rem] font-semibold tracking-[0.14em] uppercase transition-colors",
+                "group relative flex items-center text-[0.85rem] font-semibold tracking-[0.1em] whitespace-nowrap uppercase transition-colors min-[1300px]:text-[0.95rem] min-[1300px]:tracking-[0.14em]",
                 condensed,
                 active ? "text-white" : "text-foreground-muted hover:text-white",
               )}

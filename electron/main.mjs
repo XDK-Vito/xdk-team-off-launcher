@@ -400,6 +400,12 @@ else {
     if (!trusted(event)) throw new Error('Action non autorisée.');
     return suivi.overview();
   });
+  // Entreprises : passent par le site de suivi (jeton du suivi gardé par le processus principal).
+  ipcMain.handle('launcher:entreprise', async (event, command, options) => {
+    if (!trusted(event)) throw new Error('Action non autorisée.');
+    const value = options && typeof options === 'object' && !Array.isArray(options) ? options : {};
+    return suivi.entreprise(String(command), { id: value.id, periode: value.periode, body: value.body });
+  });
   // Missions à plusieurs : relayées au service Missions du client multijoueur (seulement quand le jeu est lancé).
   ipcMain.handle('launcher:missions', async (event, missionAction, data) => {
     if (!trusted(event)) throw new Error('Action non autorisée.');

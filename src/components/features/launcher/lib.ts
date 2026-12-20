@@ -133,6 +133,11 @@ export type Bridge = {
   suivi(): Promise<SuiviOverview>;
   /** Missions à plusieurs : relayées au service Missions du client multijoueur (le jeu doit être lancé). */
   missions<T = unknown>(action: MissionAction, data?: Record<string, unknown>): Promise<MissionReply<T>>;
+  /** Entreprises : passent par le site de suivi (lecture publique, actions avec le jeton du suivi). */
+  entreprise<T = unknown>(
+    command: "liste" | "fiche" | "candidatures" | "creer" | "action",
+    options?: { id?: number; periode?: "semaine" | "mois" | "tout"; body?: Record<string, unknown> },
+  ): Promise<CompanyReply<T>>;
   getSettings(): Promise<Settings>;
   saveSettings(settings: Partial<Settings>): Promise<Settings>;
   directServers(): Promise<Srv[]>;
@@ -150,16 +155,41 @@ export type SuiviDelivery = {
   id: number; evenement: "livree" | "annulee"; marchandise: string | null; depart: string | null; arrivee: string | null;
   km: number; gain: number; degats: number | null; marque: string | null; modele: string | null; cree_le: number;
 };
-type SuiviTotals = { livraisons: number; km: number; revenu: number; degats: number | null };
+export type SuiviTotals = { livraisons: number; km: number; revenu: number; degats: number | null };
 /** Écran « Mon suivi » : état du lien avec le site et, s'il est relié, la fiche du chauffeur. */
 export type SuiviOverview = {
   url: string; profileUrl: string | null; linked: boolean; pending: number; error?: string;
   data: null | {
-    nom: string; rang: number; annulees: number; total: number;
+    steam_id?: string; nom: string; rang: number; annulees: number; total: number;
+    entreprise?: CompanyBadge | null;
+    candidatures?: { entreprise_id: number; cree_le: number; nom: string; tag: string; couleur: string }[];
     totaux: { semaine: SuiviTotals; mois: SuiviTotals; tout: SuiviTotals };
     historique: SuiviDelivery[];
   };
 };
+/** Entreprises (façon TruckBook), gérées par le site de suivi. */
+export type CompanyRole = "patron" | "manager" | "chauffeur";
+export type CompanyRecruitment = "ouvert" | "candidature" | "ferme";
+export type CompanyBadge = { id: number; nom: string; tag: string; couleur: string; role: CompanyRole; rejoint_le: number };
+export type CompanyRow = {
+  id: number; nom: string; tag: string; couleur: string; recrutement: CompanyRecruitment; cree_le: number;
+  membres: number; livraisons: number; km: number; revenu: number;
+};
+export type CompanyMember = {
+  steam_id: string; role: CompanyRole; rejoint_le: number; nom: string; avatar: string | null; livraisons: number; km: number; revenu: number;
+};
+export type CompanyDetail = {
+  id: number; nom: string; tag: string; couleur: string; description: string; recrutement: CompanyRecruitment; cree_le: number;
+  totaux: { semaine: SuiviTotals; mois: SuiviTotals; tout: SuiviTotals }; rang: number; periode: string;
+  membres: CompanyMember[];
+  dernieres: (SuiviDelivery & { steam_id: string; nom: string })[];
+  journal: { quand: number; texte: string }[];
+};
+export type CompanyApplication = {
+  steam_id: string; message: string; cree_le: number; nom: string; avatar: string | null; livraisons: number; km: number;
+};
+export type CompanyReply<T> = { ok: true; data: T } | { ok: false; error: string; linked?: false };
+
 /** Missions à plusieurs (service Missions d'HeavyMP, sur le serveur de jeu). */
 export type MissionAction = "list" | "get" | "profiles" | "offers" | "route" | "create" | "join" | "invite" | "leave" | "cancel" | "prepare";
 export type MissionReply<T> = { ok: true; result: T } | { ok: false; error: string; code?: "offline" | "unavailable" | null };

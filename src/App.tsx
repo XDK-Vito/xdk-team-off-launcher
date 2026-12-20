@@ -7,6 +7,7 @@ import { ServersView } from "@/components/features/launcher/servers-view";
 import { SettingsView } from "@/components/features/launcher/settings-view";
 import { SuiviView } from "@/components/features/launcher/suivi-view";
 import { MissionsView } from "@/components/features/launcher/missions-view";
+import { EntrepriseView } from "@/components/features/launcher/entreprise-view";
 import { LauncherShell } from "@/components/features/launcher/shell";
 import { navigate, useRoute } from "@/router";
 
@@ -42,6 +43,8 @@ export function App() {
           <SuiviView />
         ) : path === "/missions" ? (
           <MissionsView />
+        ) : path === "/entreprise" ? (
+          <EntrepriseView />
         ) : serverId ? (
           <ServerDetailsView key={serverId} id={serverId} />
         ) : (
